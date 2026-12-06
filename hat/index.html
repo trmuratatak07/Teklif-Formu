@@ -83,7 +83,7 @@ th{background:var(--accent-soft);color:var(--ink);font-weight:600}
 td{font-family:var(--mono)} td.tx{font-family:var(--font)} td.miss{background:var(--warn-soft)}
 tr>*:last-child{border-right:0}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.bar>div{max-width:720px;margin:0 auto;display:flex;gap:8px}
+.bar>div{max-width:720px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap}
 .bar button{flex:1}
 .confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--bad)}
 .scan{display:flex;flex-direction:column;gap:8px}
@@ -184,12 +184,12 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
   </section>
 
   <section class="xlsonly">
-    <h2>Excel önizleme</h2>
+    <h2 id="xlsTitle">Excel önizleme</h2>
     <div class="tablewrap" tabindex="0"><table id="prev"></table></div>
   </section>
 
   <div id="msg" class="msg" role="status" aria-live="polite"></div>
-  <p class="ver">Hat Giriş · sürüm 4</p>
+  <p class="ver">Hat Giriş · sürüm 5</p>
 </main>
 
 <div class="bar"><div>
@@ -252,13 +252,18 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
   /* ---------- mod ---------- */
   function effMode(){
     if (st.mode === 'pdf' || st.mode === 'xls') return st.mode;
-    return usedAll(cur()).length > 10 ? 'xls' : 'pdf';
+    return usedAll(cur()).length > 10 ? 'mix' : 'pdf';      /* 10’dan fazlaysa: ilk 10 PDF form, kalanı Excel */
   }
   function applyMode(){
     var m = effMode(), n = usedAll(cur()).length;
     document.body.setAttribute('data-mode', m);
     Array.prototype.forEach.call($('modeSeg').children, function(b){ b.className = b.getAttribute('data-m') === st.mode ? 'on' : ''; });
-    $('modeNote').textContent = (m === 'pdf' ? 'PDF Form seçili (en fazla 10 hat, 3 sayfa)' : 'Excel seçili (hat sayısı sınırsız)') + (st.mode === 'auto' ? ' · ' + n + ' hat olduğu için otomatik' : '');
+    var note = m === 'pdf' ? 'PDF Form seçili (en fazla 10 hat, 3 sayfa)' : m === 'xls' ? 'Excel seçili (tüm hatlar Excel’e yazılır)' : n + ' hat var: ilk 10 hat PDF forma, kalan ' + (n - 10) + ' hat Excel’e yazılır';
+    $('modeNote').textContent = note + (st.mode === 'auto' && m !== 'mix' ? ' · otomatik' : '');
+    $('indir1').textContent = m === 'mix' ? 'PDF indir (ilk 10 hat)' : 'Bu formu PDF indir';
+    $('xlsIndir').textContent = m === 'mix' ? 'Excel indir (' + (n - 10) + ' hat)' : 'Excel indir';
+    $('kopyala').hidden = m === 'mix';
+    $('xlsTitle').textContent = m === 'mix' ? 'Excel önizleme (11. hattan itibaren)' : 'Excel önizleme';
     return m;
   }
   Array.prototype.forEach.call($('modeSeg').children, function(b){
@@ -316,7 +321,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
   function drawPreview(){
     clearTimeout(pvTimer);
     pvTimer = setTimeout(function(){
-      if (effMode() !== 'pdf') return;
+      if (effMode() === 'xls') return;
       for (var pi = 0; pi < 3; pi++){
         var cv = $('pv' + pi), s = 1.6;
         cv.width = Math.round(PW * s); cv.height = Math.round(PH * s);
@@ -334,12 +339,13 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
 
   /* ---------- Excel önizleme ---------- */
   var HEAD = ['Telefon Numarası','Tarife','Kısa Numara','Kısıtlama Tercihi','Yurtdışı Arama','Hat Kullanıcı Ad Soyad','Hat Kullanıcı TCKN / YKN','SIM Kart Numarası'];
-  function xlsRows(){ return usedAll(cur()).map(function(l){ return [normTel(l.tel), fillKalip(st.kalipX, l.t), '', '', '', '', '', iccFull(l.icc)]; }); }
+  function xlsLines(){ var a = usedAll(cur()); return effMode() === 'mix' ? a.slice(10) : a; }
+  function xlsRows(){ return xlsLines().map(function(l){ return [normTel(l.tel), fillKalip(st.kalipX, l.t), '', '', '', '', '', iccFull(l.icc)]; }); }
   var xTimer = null;
   function drawXls(){
     clearTimeout(xTimer);
     xTimer = setTimeout(function(){
-      if (effMode() !== 'xls') return;
+      if (effMode() === 'pdf') return;
       var t = $('prev'); t.innerHTML = '';
       var th = document.createElement('thead'), hr = document.createElement('tr');
       HEAD.forEach(function(h){ hr.appendChild(el('th', '', h)); }); th.appendChild(hr); t.appendChild(th);
@@ -381,12 +387,12 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
       }
     });
     var n = usedAll(f).length;
-    if (m === 'pdf'){
+    if (m !== 'xls'){
       if (!f.firma.trim()) w.push('Firma adı boş.');
       if (trUp(f.firma).length > 21) w.push('Firma adı 21 karakteri aşıyor, formda kesilir.');
       if (trUp(f.vd).length > 21) w.push('Vergi dairesi 21 karakteri aşıyor, formda kesilir.');
       var vn = digits(f.vno); if (!vn) w.push('Vergi numarası boş.'); else if (vn.length !== 10 && vn.length !== 11) w.push('Vergi numarası 10 haneli olmalı (şahıs firmasında TCKN 11 hane).');
-      if (n > 10) w.push('PDF formda en fazla 10 hat olur, fazlası yazdırılmaz. Excel’e geç ya da yeni form aç.');
+      if (n > 10 && m === 'pdf') w.push('PDF formda en fazla 10 hat olur, fazlası yazdırılmaz. Otomatik ya da Excel seçeneğine geç.');
       if (!digits(st.bayi) || !st.satici.trim() || digits(st.tckn).length !== 11) w.push('Sabit bilgiler eksik (bayi kodu, satış yetkilisi adı, TCKN).');
       $('cFirma').textContent = trUp(f.firma).length + ' / 21 karakter'; $('cFirma').className = 'cnt' + (trUp(f.firma).length > 21 ? ' over' : '');
       $('cVd').textContent = trUp(f.vd).length + ' / 21 karakter'; $('cVd').className = 'cnt' + (trUp(f.vd).length > 21 ? ' over' : '');
@@ -394,7 +400,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     var box = $('warns'); box.innerHTML = '';
     w.slice(0, 12).forEach(function(x){ box.appendChild(el('div', '', x)); });
     if (w.length > 12) box.appendChild(el('div', '', '… ve ' + (w.length - 12) + ' uyarı daha'));
-    $('hatSay').textContent = n + (m === 'pdf' ? ' / 10 hat' : ' hat');
+    $('hatSay').textContent = n + (m === 'pdf' ? ' / 10 hat' : m === 'mix' ? ' hat (10 PDF + ' + (n - 10) + ' Excel)' : ' hat');
     var d = digits(st.tckn);
     $('sabitDurum').textContent = (!digits(st.bayi) || !st.satici.trim() || d.length !== 11) ? 'eksik' : (tcOk(d) ? '' : 'TCKN geçersiz görünüyor');
     return w;
@@ -722,7 +728,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
   async function exportPdf(forms, name, btn){
     var warn = 0; forms.forEach(function(f){ if (!f.firma.trim() || !usedAll(f).length) warn++; });
     if (warn){ say('Firma adı ya da hattı boş bir form var. Önce onu tamamla.', 'bad'); return; }
-    var over = forms.some(function(f){ return usedAll(f).length > 10; });
+    var over = effMode() === 'pdf' && forms.some(function(f){ return usedAll(f).length > 10; });
     if (over && !confirm('Bir formda 10’dan fazla hat var, ilk 10’u yazdırılır. Yine de PDF indirilsin mi? (Hepsi için Excel’i seç.)')) return;
     btn.disabled = true; say('PDF hazırlanıyor…', '');
     try { var bytes = await buildPdf(forms); pending = false; download(bytes, name, 'application/pdf'); }
@@ -779,7 +785,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
   window.__buildXlsx = buildXlsx;
   $('xlsIndir').addEventListener('click', function(){
     var rows = xlsRows(); if (!rows.length){ say('Önce hat ekle.', 'bad'); return; }
-    var name = 'HAT_ALIM_EK_' + rows.length + '_hat.xlsx';
+    var name = 'HAT_ALIM_EK_' + rows.length + '_hat' + (effMode() === 'mix' ? '_kalan' : '') + '.xlsx';
     try { var out = buildXlsx(rows); pending = false; download(out, name, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
     catch(e){ say('Excel oluşturulamadı.', 'bad'); }
   });
