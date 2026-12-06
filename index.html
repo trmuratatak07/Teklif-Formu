@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<script>try{if(localStorage.getItem('tt_pin_v1'))document.documentElement.classList.add('locked')}catch(e){}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Türk Telekom Kurumsal Teklif Hesaplayıcı</title>
@@ -796,6 +795,18 @@
   }
   .rec-meta{font-size:12px;color:var(--muted);margin:4px 0 2px;}
   .rec-price{font-size:13px;font-weight:600;color:var(--navy);margin:2px 0;}
+  .prim-box{background:#eef9f1;border:1px solid #bfe3c9;border-radius:10px;padding:10px;margin:2px 0 10px;}
+  .prim-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;color:#1d7a46;font-size:13.5px;}
+  .prim-head b{font-size:16px;}
+  .prim-row{display:grid;grid-template-columns:1fr 78px;gap:4px 8px;align-items:center;margin-top:8px;font-size:12.5px;}
+  .prim-row .pl{grid-column:1 / 3;color:var(--muted);font-size:11.5px;margin-top:-2px;}
+  .prim-row input{padding:7px 8px;font-size:14px;text-align:center;}
+  .prim-sum{margin-top:8px;font-size:12px;color:var(--muted);}
+  .prim-info{font-size:12.5px;font-weight:700;color:#1d7a46;background:#eef9f1;border-radius:8px;padding:7px 10px;margin-top:6px;display:none;}
+  .primtab{max-height:60vh;overflow:auto;margin-bottom:8px;}
+  .primtab .prow{display:grid;grid-template-columns:1fr 84px 84px;gap:6px;align-items:center;margin-bottom:6px;font-size:13px;}
+  .primtab .prow input{padding:7px 8px;font-size:14px;}
+  .primtab .phead{font-weight:700;font-size:11.5px;color:var(--muted);}
   .rec-items{font-size:12px;color:var(--muted);margin:2px 0 8px;line-height:1.5;}
   .rec-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
   .rec-row > div{flex:1;min-width:130px;}
@@ -932,7 +943,7 @@
 
     <div class="field" style="margin-top:4px;">
       <label>Teklif geçerlilik süresi (gün) — formda tarihiyle yazar</label>
-      <input type="number" id="validDays" value="15" min="1" step="1" inputmode="numeric" onfocus="this.select()">
+      <input type="number" id="validDays" value="7" min="1" step="1" inputmode="numeric" onfocus="this.select()">
     </div>
 
     <div id="pkg-list"></div>
@@ -947,7 +958,7 @@
     <p class="pdf-hint">PDF'i paylaşınca teklif otomatik kaydedilir. Başka yolla gönderdiysen buradan elle kaydedebilirsin.</p>
     <button class="hist-btn" onclick="openHist()">📋 Teklif Geçmişi<span class="cnt" id="histCnt">0</span></button>
     <button class="reset-btn" onclick="resetAll()">Tüm Seçimleri Sıfırla</button>
-    <p class="pdf-hint" style="margin-top:14px;">Sürüm 8 · PIN kilidi, bulut senkron</p>
+    <p class="pdf-hint" style="margin-top:14px;">Sürüm 11 · prim, işlem tarihi</p>
     <p style="text-align:center;margin:0"><button class="pinlink" onclick="openPin()">🔒 PIN kilidi</button></p>
   </div>
 
@@ -1076,17 +1087,20 @@
           <select id="fDate">
             <option value="tarih">Teklif tarihi</option>
             <option value="bitis">Sözleşme bitişi</option>
+            <option value="islem">İşlem tarihi (prim ayı)</option>
           </select>
         </div>
         <div><label>AY</label><select id="fMonth"></select></div>
         <div><label>YIL</label><select id="fYear"></select></div>
       </div>
       <div class="f-info"><span id="fInfo"></span><a href="#" id="fClear">Filtreyi temizle</a></div>
+      <div class="prim-info" id="primInfo"></div>
     </div>
     <div id="histList"></div>
   </div>
   <div class="hist-foot">
     <button id="syncBtn">☁️ Senkron</button>
+    <button id="primTabBtn">💰 Prim Tablosu</button>
     <button onclick="exportHist()">💾 Yedekle</button>
     <label>📥 Yedekten Yükle<input type="file" id="histImport" accept=".zip,.json,application/zip,application/json" hidden></label>
   </div>
@@ -1111,6 +1125,7 @@
   <input id="lkIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="PIN">
   <div class="lkmsg" id="lkMsg"></div>
   <button id="lkForgot">PIN'i unuttum</button>
+  <button id="lkCancel">Vazgeç</button>
 </div>
 <!-- PIN AYARI -->
 <div class="sybox" id="pinBox">
@@ -1122,6 +1137,16 @@
     <input id="pinNew2" type="password" inputmode="numeric" maxlength="6" placeholder="Yeni PIN tekrar">
     <div class="syrow"><button onclick="pinSave()">Kaydet</button><button id="pinRemoveBtn" onclick="pinRemove()" style="display:none">Kilidi kaldır</button></div>
     <div class="systat" id="pinStat"></div>
+  </div>
+</div>
+<!-- PRİM TABLOSU -->
+<div class="sybox" id="primBox">
+  <div class="sycard">
+    <div class="syhead"><b>💰 Prim tablosu (birim kazanç, ₺)</b><button onclick="closePrimTab()" aria-label="Kapat">✕</button></div>
+    <p class="syp">Hat başına prim. Yeni yıl tablosu değişince buradan düzelt. Çarpan uygulanmaz.</p>
+    <div class="primtab" id="primTab"></div>
+    <div class="syrow"><button onclick="savePrimTab()">Kaydet</button><button onclick="resetPrimTab()">Varsayılana dön</button></div>
+    <div class="systat" id="primTabStat"></div>
   </div>
 </div>
 <!-- SENKRON -->
@@ -1226,7 +1251,7 @@ function recalc(){
   document.getElementById('son12').innerHTML = fmt(son12Total) + '<small>TL / aylık</small>';
 
   // Teklif tarihi ve geçerlilik süresi (PDF'te de görünür)
-  const days = Math.max(1, parseInt(document.getElementById('validDays').value, 10) || 15);
+  const days = Math.max(1, parseInt(document.getElementById('validDays').value, 10) || 7);
   const now = new Date();
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
   const dfmt = d => d.toLocaleDateString('tr-TR', {day:'2-digit', month:'2-digit', year:'numeric'});
@@ -1252,6 +1277,13 @@ document.getElementById('pdfBtn').addEventListener('click', function(){
   window.print();
 });
 
+function pdfFileName(){
+  const raw = (document.querySelector('.company-name').textContent || '').trim();
+  const TR = {'İ':'I','Ş':'S','Ğ':'G','Ç':'C','Ö':'O','Ü':'U','ı':'i','ş':'s','ğ':'g','ç':'c','ö':'o','ü':'u'};
+  let f = (raw === 'ŞİRKET ADI' ? '' : raw).replace(/[İŞĞÇÖÜışğçöü]/g, c => TR[c]).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+  return 'Teklif' + (f ? '_' + f : '') + '.pdf';
+}
+
 async function buildPdfBlob(){
   const sheet = document.getElementById('sheet');
 
@@ -1266,6 +1298,18 @@ async function buildPdfBlob(){
   sheet.style.margin = '0';
 
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+  // Sayfa kırılımları: satır ortasından ya da özet kutusunun ortasından kesilmesin
+  const sTop = sheet.getBoundingClientRect().top;
+  const rel = e => e.getBoundingClientRect().top - sTop;
+  const cand = [];
+  sheet.querySelectorAll('table.teklif-table tbody').forEach(tb => {
+    Array.prototype.forEach.call(tb.children, (tr, i) => { if(i > 0) cand.push(rel(tr)); });
+  });
+  sheet.querySelectorAll('.period-label').forEach(e => cand.push(rel(e)));
+  const sumEl = sheet.querySelector('.summary'); if(sumEl) cand.push(rel(sumEl));
+  cand.sort((a, b) => a - b);
+  const sheetH = sheet.getBoundingClientRect().height;
 
   const canvas = await html2canvas(sheet, {
     scale: 1.5,
@@ -1284,7 +1328,8 @@ async function buildPdfBlob(){
   const MAX_BYTES = 2.5 * 1024 * 1024;
   let quality = 0.85;
   let work = canvas;
-  let blob = pdfFromCanvas(work, quality);
+  const breaks = planBreaks(cand, sheetH);
+  let blob = pdfFromCanvas(work, quality, breaks);
   for(let i = 0; i < 4 && blob.size > MAX_BYTES; i++){
     const small = document.createElement('canvas');
     small.width = Math.round(work.width * 0.8);
@@ -1295,33 +1340,44 @@ async function buildPdfBlob(){
     ctx.drawImage(work, 0, 0, small.width, small.height);
     work = small;
     quality = Math.max(0.5, quality - 0.1);
-    blob = pdfFromCanvas(work, quality);
+    blob = pdfFromCanvas(work, quality, breaks);
   }
   return blob;
 }
 
-function pdfFromCanvas(canvas, quality){
-  const imgData = canvas.toDataURL('image/jpeg', quality);
+// A4 = 794 x 1123 css px. Devam sayfalarında üstte 30 px boşluk bırakılır.
+const PG_H = 1123, PG_TOP = 30;
+function planBreaks(cand, totalH){
+  const out = []; let start = 0, first = true;
+  for(let guard = 0; guard < 20; guard++){
+    const cap = first ? PG_H : PG_H - PG_TOP;
+    if(totalH - start <= cap) break;
+    let pick = -1;
+    for(let i = 0; i < cand.length; i++){ if(cand[i] > start + 40 && cand[i] - start <= cap) pick = cand[i]; }
+    if(pick < 0) pick = start + cap;
+    out.push(pick); start = pick; first = false;
+  }
+  return out;
+}
+
+function pdfFromCanvas(canvas, quality, breaks){
   const { jsPDF } = window.jspdf;
   const pdf = new jsPDF('p', 'pt', 'a4', true); // true = PDF sıkıştırması açık
   const pageWidth = pdf.internal.pageSize.getWidth();
-  const pageHeight = pdf.internal.pageSize.getHeight();
-  const imgWidth = pageWidth;
-  const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-  if(imgHeight <= pageHeight){
-    pdf.addImage(imgData, 'JPEG', 0, 0, imgWidth, imgHeight);
-  } else {
-    let heightLeft = imgHeight;
-    let position = 0;
-    pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
-    heightLeft -= pageHeight;
-    while(heightLeft > 0){
-      position = heightLeft - imgHeight;
-      pdf.addPage();
-      pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
-    }
+  const k = canvas.width / 794;              // canvas pikseli / css pikseli
+  const ptPerPx = pageWidth / 794;
+  const edges = [0].concat(breaks || [], [canvas.height / k]);
+  for(let i = 0; i < edges.length - 1; i++){
+    const y0 = Math.round(edges[i] * k), y1 = Math.min(canvas.height, Math.round(edges[i+1] * k));
+    const h = Math.max(1, y1 - y0);
+    const part = document.createElement('canvas');
+    part.width = canvas.width; part.height = h;
+    const cx = part.getContext('2d');
+    cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, part.width, part.height);
+    cx.drawImage(canvas, 0, y0, canvas.width, h, 0, 0, canvas.width, h);
+    if(i > 0) pdf.addPage();
+    const topPt = i === 0 ? 0 : PG_TOP * ptPerPx;
+    pdf.addImage(part.toDataURL('image/jpeg', quality), 'JPEG', 0, topPt, pageWidth, (h / k) * ptPerPx);
   }
   return pdf.output('blob');
 }
@@ -1337,14 +1393,15 @@ document.getElementById('shareBtn').addEventListener('click', async function(){
       throw new Error('PDF kütüphanesi yüklenemedi');
     }
     const blob = await buildPdfBlob();
-    const file = new File([blob], 'teklif.pdf', {type:'application/pdf'});
+    const pdfName = pdfFileName();
+    const file = new File([blob], pdfName, {type:'application/pdf'});
     hint.style.color = '';
     hint.innerText = 'PDF hazırlandı: ' + (blob.size / 1048576).toFixed(2).replace('.', ',') + ' MB';
 
     if(navigator.canShare && navigator.canShare({files:[file]})){
       await navigator.share({
         files:[file],
-        title:'Türk Telekom Kurumsal Teklif',
+        title: pdfName.replace(/\.pdf$/, '').replace(/_/g, ' '),
         text:'Teklifinizi ekte bulabilirsiniz.'
       });
       saveCurrentOffer(true);
@@ -1353,7 +1410,7 @@ document.getElementById('shareBtn').addEventListener('click', async function(){
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'teklif.pdf';
+      a.download = pdfName;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1478,7 +1535,7 @@ function computeTotals(){
     a += q * p.price1 * (1 - d1/100);
     b += q * p.price2 * (1 - d2/100);
   });
-  const days = Math.max(1, parseInt(document.getElementById('validDays').value, 10) || 15);
+  const days = Math.max(1, parseInt(document.getElementById('validDays').value, 10) || 7);
   return {ilk12:a, son12:b, d1:d1, d2:d2, days:days};
 }
 function currentFirma(){
@@ -1584,7 +1641,12 @@ function fmtYmd(ymd){
   return String(p[2]).padStart(2,'0') + '.' + String(p[1]).padStart(2,'0') + '.' + p[0];
 }
 // kayıt için {y, m} döndürür (m: 0-11); tarih yoksa null
+function todayYmd(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
 function recDate(r, kind){
+  if(kind === 'islem' && r.islemTarihi){
+    const q = String(r.islemTarihi).split('-').map(Number);
+    if(q.length === 3 && !q.some(isNaN)) return {y:q[0], m:q[1]-1};
+  }
   if(kind === 'bitis'){
     if(!r.bitis) return null;
     const p = String(r.bitis).split('-').map(Number);
@@ -1693,12 +1755,13 @@ function renderHist(){
   const parts = [];
   if(fm !== '') parts.push(MONTHS[Number(fm)]);
   if(fy !== '') parts.push(fy);
-  const dateTxt = parts.length ? ' · ' + (kind === 'bitis' ? 'Sözleşme bitişi: ' : 'Teklif tarihi: ') + parts.join(' ') : '';
+  const dateTxt = parts.length ? ' · ' + (kind === 'bitis' ? 'Sözleşme bitişi: ' : kind === 'islem' ? 'İşlem tarihi: ' : 'Teklif tarihi: ') + parts.join(' ') : '';
   document.getElementById('fInfo').textContent = list.length + ' kayıt' + dateTxt;
   document.getElementById('fClear').style.display = filtered ? 'inline' : 'none';
 
   const box = document.getElementById('histList');
   if(!list.length){
+    document.getElementById('primInfo').style.display = 'none';
     box.innerHTML = '<div class="hist-empty">' + (all.length
       ? 'Bu filtreye uyan kayıt yok.'
       : 'Henüz kayıtlı teklif yok.<br>PDF\'i paylaştığında veya <b>"Teklifi Kaydet"</b>e bastığında teklifler burada listelenir.') + '</div>';
@@ -1715,7 +1778,83 @@ function renderHist(){
     return head + cardHtml(r);
   }).join('');
   openDocs.forEach(rid => renderDocPanel(rid));
+  renderPrimInfo();
 }
+
+/* ================= PRİM ================= */
+// Birim KSY kazancı [yeni hat, numara taşıma] — 2026 prim adet tablosundan. Dakika paketleri = İşime Göre, GB paketleri = Ek Data.
+const PRIM_DEF = {
+  'BAZ':[3.5,4.1], '300 DK':[17.5,20.5], '600 DK':[31.5,36.9], '1200 DK':[63,73.8], '2400 DK':[115.5,135.3], '3600 DK':[161,188.6], '5000 DK':[203,237.8], '12000 DK':[273,319.8],
+  '1 GB':[3.5,4.1], '2 GB':[7,8.2], '4 GB':[17.5,20.5], '6 GB':[35,41], '8 GB':[63,73.8], '10 GB':[98,114.8], '15 GB':[129.5,151.7], '20 GB':[161,188.6], '30 GB':[224,262.4], '50 GB':[266,311.6], '100 GB':[297.5,348.5]
+};
+const PRIM_LABEL = {'1 GB':'Ek Data 1 GB','2 GB':'Ek Data 2-3 GB','4 GB':'Ek Data 4-5 GB','6 GB':'Ek Data 6-7 GB','8 GB':'Ek Data 8-9 GB','10 GB':'Ek Data 10-14 GB','15 GB':'Ek Data 15-19 GB','20 GB':'Ek Data 20-24 GB','30 GB':'Ek Data 30-49 GB','50 GB':'Ek Data 50-99 GB','100 GB':'Ek Data 100+'};
+function primTable(){
+  const o = lsGet('tt_prim_v1', null), t = {};
+  Object.keys(PRIM_DEF).forEach(k => { const v = o && o[k]; t[k] = (Array.isArray(v) && v.length === 2) ? [Number(v[0]) || 0, Number(v[1]) || 0] : PRIM_DEF[k].slice(); });
+  return t;
+}
+function fmtTL(n){ return n.toLocaleString('tr-TR', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ₺'; }
+function primCalc(r){
+  const T = primTable(), nt = r.nt || {}, rows = []; let yeniTL = 0, ntTL = 0;
+  (Array.isArray(r.items) ? r.items : []).forEach(it => {
+    const pr = T[it.name]; if(!pr) return;
+    const q = Math.max(0, parseInt(it.qty, 10) || 0), n = Math.min(q, Math.max(0, parseInt(nt[it.name], 10) || 0)), y = q - n;
+    const a = y * pr[0], b = n * pr[1];
+    rows.push({name:it.name, qty:q, nt:n, yeni:y, a:a, b:b, tl:a + b, pr:pr}); yeniTL += a; ntTL += b;
+  });
+  return {rows:rows, yeniTL:yeniTL, ntTL:ntTL, total:yeniTL + ntTL};
+}
+function primLine(x){ return 'Yeni hat ' + x.yeni + ' × ' + fmtTL(x.pr[0]) + ' + Taşıma ' + x.nt + ' × ' + fmtTL(x.pr[1]) + ' = ' + fmtTL(x.tl); }
+function primBoxHtml(r){
+  if(r.durum !== 'islem') return '';
+  const c = primCalc(r);
+  if(!c.rows.length) return '<div class="prim-box"><div class="prim-head"><span>💰 Kazanılan prim</span><b>0,00 ₺</b></div><div class="prim-sum">Bu tekliften prim hesaplanacak dakika/GB paketi yok.</div></div>';
+  return '<div class="prim-box"><div class="prim-head"><span>💰 Kazanılan prim</span><b class="p-total">' + fmtTL(c.total) + '</b></div>' +
+    '<div style="margin-top:8px"><label>İŞLEM TARİHİ (prim ayı)</label><input type="date" data-f="islemTarihi" value="' + esc(r.islemTarihi || '') + '"></div>' +
+    c.rows.map(x => '<div class="prim-row" data-pkg="' + esc(x.name) + '"><span>' + esc(x.name) + ' × ' + x.qty + ' hat — kaçı <b>numara taşıma</b>?</span>' +
+      '<input type="number" inputmode="numeric" min="0" max="' + x.qty + '" step="1" value="' + x.nt + '" data-nt="' + esc(x.name) + '" onfocus="this.select()">' +
+      '<span class="pl">' + primLine(x) + '</span></div>').join('') +
+    '<div class="prim-sum">Yeni hat: <b class="p-yeni">' + fmtTL(c.yeniTL) + '</b> · Numara taşıma: <b class="p-nt">' + fmtTL(c.ntTL) + '</b> (çarpansız)</div></div>';
+}
+function renderPrimInfo(){
+  const ids = Array.prototype.map.call(document.querySelectorAll('#histList .rec'), e => e.dataset.id);
+  const recs = loadRecs().filter(r => ids.indexOf(r.id) >= 0 && r.durum === 'islem');
+  let y = 0, n = 0; recs.forEach(r => { const c = primCalc(r); y += c.yeniTL; n += c.ntTL; });
+  const el = document.getElementById('primInfo');
+  if(!recs.length){ el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.innerHTML = '💰 İşlem yapılan ' + recs.length + ' firma — toplam prim: ' + fmtTL(y + n) + '<br><span style="font-weight:500">Yeni hat ' + fmtTL(y) + ' · Numara taşıma ' + fmtTL(n) + ' (çarpansız, filtreye göre)</span>';
+}
+document.getElementById('histList').addEventListener('input', function(e){
+  const pkg = e.target.dataset && e.target.dataset.nt; if(pkg == null) return;
+  const card = e.target.closest('.rec'), id = card.dataset.id;
+  const list = loadRecs(), r = list.find(x => x.id === id); if(!r) return;
+  const it = (r.items || []).find(x => x.name === pkg), q = it ? Math.max(0, parseInt(it.qty, 10) || 0) : 0;
+  let n = Math.max(0, Math.min(q, parseInt(e.target.value, 10) || 0));
+  if(String(n) !== e.target.value && e.target.value !== '') e.target.value = n;
+  r.nt = Object.assign({}, r.nt || {}); r.nt[pkg] = n; saveRecs(list);
+  const c = primCalc(r), box = card.querySelector('.prim-box');
+  const row = box.querySelector('.prim-row[data-pkg="' + pkg.replace(/"/g, '\\"') + '"]'), x = c.rows.find(z => z.name === pkg);
+  if(row && x) row.querySelector('.pl').textContent = primLine(x);
+  box.querySelector('.p-total').textContent = fmtTL(c.total); box.querySelector('.p-yeni').textContent = fmtTL(c.yeniTL); box.querySelector('.p-nt').textContent = fmtTL(c.ntTL);
+  renderPrimInfo();
+});
+function openPrimTab(){
+  const T = primTable(), box = document.getElementById('primTab');
+  box.innerHTML = '<div class="prow phead"><span>Paket</span><span>Yeni hat</span><span>Taşıma</span></div>' +
+    Object.keys(T).map(k => '<div class="prow"><span>' + esc(k) + (PRIM_LABEL[k] ? ' <small style="color:var(--muted)">(' + PRIM_LABEL[k] + ')</small>' : ' <small style="color:var(--muted)">(İşime Göre)</small>') + '</span>' +
+      '<input type="number" step="0.01" min="0" inputmode="decimal" data-k="' + esc(k) + '" data-i="0" value="' + T[k][0] + '"><input type="number" step="0.01" min="0" inputmode="decimal" data-k="' + esc(k) + '" data-i="1" value="' + T[k][1] + '"></div>').join('');
+  document.getElementById('primTabStat').textContent = '';
+  document.getElementById('primBox').classList.add('open');
+}
+function closePrimTab(){ document.getElementById('primBox').classList.remove('open'); }
+function savePrimTab(){
+  const o = {};
+  document.querySelectorAll('#primTab input').forEach(i => { const k = i.dataset.k; o[k] = o[k] || [0, 0]; o[k][Number(i.dataset.i)] = parseFloat(String(i.value).replace(',', '.')) || 0; });
+  lsSet('tt_prim_v1', o); renderHist(); closePrimTab(); toast('Prim tablosu kaydedildi ✓');
+}
+function resetPrimTab(){ if(!confirm('Tüm değerler yazılım ile gelen 2026 tablosuna dönsün mü?')) return; try{ localStorage.removeItem('tt_prim_v1'); }catch(e){} openPrimTab(); renderHist(); }
+document.getElementById('primTabBtn').addEventListener('click', openPrimTab);
 
 function cardHtml(r){
   {
@@ -1731,6 +1870,7 @@ function cardHtml(r){
       '<div class="rec-price">İlk 12 ay: ' + fmt(r.ilk12 || 0) + ' TL · Son 12 ay: ' + fmt(r.son12 || 0) + ' TL <small>(aylık)</small></div>' +
       disc +
       '<div class="rec-items">' + (esc(items) || '—') + '</div>' +
+      primBoxHtml(r) +
       '<div class="seg">' + seg + '</div>' +
       '<div class="contact-row">' +
         '<div><label>YETKİLİ KİŞİ (isteğe bağlı)</label><input type="text" data-f="yetkili" value="' + esc(r.yetkili || '') + '" placeholder="Ad Soyad"></div>' +
@@ -1755,6 +1895,10 @@ function cardHtml(r){
 }
 
 function openHist(){
+  if(pinCfg() && Date.now() > histGrace){ lockNow(openHistReal, null); return; }
+  openHistReal();
+}
+function openHistReal(){
   renderHist();
   loadDocCounts().then(renderHist);
   document.getElementById('histOverlay').classList.add('open');
@@ -1762,6 +1906,7 @@ function openHist(){
   try{ history.pushState({hist:1}, ''); }catch(e){}
 }
 function closeHist(fromPop){
+  histGrace = Date.now() + 120000;
   document.getElementById('histOverlay').classList.remove('open');
   document.body.style.overflow = '';
   if(!fromPop && history.state && history.state.hist){
@@ -1819,10 +1964,10 @@ document.getElementById('histList').addEventListener('input', function(e){
 });
 document.getElementById('histList').addEventListener('change', function(e){
   const f = e.target.dataset.f;
-  if(f !== 'donus' && f !== 'bitis') return;
+  if(f !== 'donus' && f !== 'bitis' && f !== 'islemTarihi') return;
   updateRec(e.target.closest('.rec').dataset.id, f, e.target.value);
   renderHist();
-  toast(f === 'bitis' ? 'Sözleşme bitiş tarihi kaydedildi ✓' : 'Geri dönüş tarihi kaydedildi ✓');
+  toast(f === 'bitis' ? 'Sözleşme bitiş tarihi kaydedildi ✓' : f === 'islemTarihi' ? 'İşlem tarihi kaydedildi ✓' : 'Geri dönüş tarihi kaydedildi ✓');
 });
 document.getElementById('histList').addEventListener('click', function(e){
   const btn = e.target.closest('[data-act]');
@@ -1832,6 +1977,7 @@ document.getElementById('histList').addEventListener('click', function(e){
   if(btn.dataset.act === 'edit'){ loadForEdit(id); }
   else if(btn.dataset.act === 'status'){
     updateRec(id, 'durum', btn.dataset.v);
+    if(btn.dataset.v === 'islem' && !(rec && rec.islemTarihi)) updateRec(id, 'islemTarihi', todayYmd());
     const s = STATUSES.find(x => x.k === btn.dataset.v);
     renderHist();
     toast('Durum: ' + (s ? s.t : ''));
@@ -2546,27 +2692,31 @@ async function pinHash(pin, salt){
   return 'x' + h;
 }
 const pinCfg = () => lsGet(PIN_KEY, null);
-function lockNow(){
-  if(!pinCfg()) return;
+let lkOk = null, lkNo = null, histGrace = 0;
+function lockNow(ok, no){
+  if(!pinCfg()){ if(ok) ok(); return; }
+  lkOk = ok || null; lkNo = no || null;
   document.documentElement.classList.add('locked');
   const i = document.getElementById('lkIn'); i.value = ''; document.getElementById('lkMsg').textContent = '';
   setTimeout(() => { try{ i.focus(); }catch(e){} }, 100);
 }
+function unlockClose(){ document.documentElement.classList.remove('locked'); }
 async function lkCheck(){
   const c = pinCfg(), i = document.getElementById('lkIn'), m = document.getElementById('lkMsg');
-  if(!c) { document.documentElement.classList.remove('locked'); return; }
+  if(!c){ unlockClose(); return; }
   const wait = lsGet('tt_pinwait', 0) - Date.now();
   if(wait > 0){ m.textContent = Math.ceil(wait / 1000) + ' sn bekle'; i.value = ''; return; }
   if(i.value.length < c.len) return;
   if(await pinHash(i.value, c.salt) === c.hash){
     lkFails = 0; i.value = ''; m.textContent = '';
-    document.documentElement.classList.remove('locked');
+    unlockClose(); const f = lkOk; lkOk = lkNo = null; if(f) f();
   } else {
     lkFails++; i.value = '';
     if(lkFails >= 5){ lsSet('tt_pinwait', Date.now() + 30000); lkFails = 0; m.textContent = 'Çok fazla hata — 30 sn bekle'; }
     else m.textContent = 'PIN yanlış';
   }
 }
+document.getElementById('lkCancel').addEventListener('click', function(){ unlockClose(); const f = lkNo; lkOk = lkNo = null; if(f) f(); });
 document.getElementById('lkIn').addEventListener('input', lkCheck);
 document.getElementById('lkForgot').addEventListener('click', async function(){
   if(!confirm('PIN\'i unutursan kilidi kaldırmanın tek yolu bu telefondaki uygulama verilerini silmektir. Veriler bulutta (senkron) veya yedekte varsa geri alabilirsin. Devam edilsin mi?')) return;
@@ -2579,7 +2729,9 @@ document.getElementById('lkForgot').addEventListener('click', async function(){
 document.addEventListener('visibilitychange', () => {
   if(!pinCfg()) return;
   if(document.hidden){ lsSet('tt_hidden', Date.now()); return; }
-  if(Date.now() > pinSuppress && Date.now() - lsGet('tt_hidden', Date.now()) > 120000) lockNow();
+  /* geçmiş açıkken 2 dakikadan uzun arka planda kalındıysa tekrar PIN sor */
+  if(Date.now() > pinSuppress && Date.now() - lsGet('tt_hidden', Date.now()) > 120000 && document.getElementById('histOverlay').classList.contains('open'))
+    lockNow(null, function(){ closeHist(); });
 });
 document.addEventListener('click', e => {
   if(e.target.closest && e.target.closest('[data-act="doc-cam"],[data-act="doc-file"],[data-act="doc-share"],#shareBtn,#pdfBtn')) pinSuppress = Date.now() + 300000;
@@ -2589,7 +2741,7 @@ function openPin(){
   const c = pinCfg();
   document.getElementById('pinCur').style.display = c ? 'block' : 'none';
   document.getElementById('pinRemoveBtn').style.display = c ? 'block' : 'none';
-  document.getElementById('pinInfo').textContent = c ? 'PIN kilidi açık. Değiştirmek için mevcut PIN\'i ve yeni PIN\'i gir.' : 'Uygulama açılırken ve 2 dakikadan uzun arka planda kaldıktan sonra PIN sorulur.';
+  document.getElementById('pinInfo').textContent = c ? 'PIN kilidi açık. Değiştirmek için mevcut PIN\'i ve yeni PIN\'i gir.' : 'Teklif Geçmişi’ne girerken PIN sorulur (kapatıp 2 dakika içinde tekrar açarsan sormaz). Teklif hazırlama ekranı PIN’siz açılır.';
   ['pinCur','pinNew','pinNew2'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('pinStat').textContent = '';
   document.getElementById('pinBox').classList.add('open');
@@ -2615,7 +2767,6 @@ async function pinRemove(){
   try{ localStorage.removeItem(PIN_KEY); }catch(e){}
   closePin(); toast('PIN kilidi kaldırıldı');
 }
-if(pinCfg()) lockNow();
 
 recalc();
 document.getElementById('histCnt').textContent = loadRecs().length;
