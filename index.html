@@ -866,6 +866,13 @@
     color:var(--navy);
     cursor:pointer;
   }
+  .primsum .ps-row{display:grid;grid-template-columns:1fr 54px 104px;gap:6px;padding:7px 0;border-bottom:1px solid #f0f3f8;font-size:13px;align-items:center}
+  .primsum .ps-head{font-size:11px;font-weight:700;color:var(--muted)}
+  .primsum .ps-row span:nth-child(2),.primsum .ps-row b{text-align:right}
+  .primsum .ps-tot{font-weight:800;color:#1d7a46;border-bottom:0;border-top:2px solid var(--line)}
+  .bk-note{display:none;background:#fff4e0;border:1px solid #f0c27a;color:#8a5200;border-radius:10px;padding:9px 11px;font-size:12.5px;font-weight:600;margin-bottom:10px;line-height:1.4}
+  .docstore{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+  .docstore .syp{margin:4px 0 8px}
   .sybox{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1800;align-items:center;justify-content:center;padding:16px}
   .sybox.open{display:flex}
   .sycard{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:380px}
@@ -1071,6 +1078,7 @@
     <div class="hist-chips" id="histChips"></div>
   </div>
   <div class="hist-body">
+    <div class="bk-note" id="bkNote"></div>
     <div class="hist-filters">
       <div class="f-row">
         <div style="min-width:100%"><label>SIRALAMA</label>
@@ -1095,6 +1103,7 @@
       </div>
       <div class="f-info"><span id="fInfo"></span><a href="#" id="fClear">Filtreyi temizle</a></div>
       <div class="prim-info" id="primInfo"></div>
+      <div class="f-info" style="justify-content:flex-end"><a href="#" id="primSumBtn" style="display:inline">💰 Aylık prim özeti</a></div>
     </div>
     <div id="histList"></div>
   </div>
@@ -1149,6 +1158,15 @@
     <div class="systat" id="primTabStat"></div>
   </div>
 </div>
+<!-- PRİM ÖZETİ -->
+<div class="sybox" id="primSumBox">
+  <div class="sycard">
+    <div class="syhead"><b>💰 Aylık prim özeti</b><button onclick="closePrimSum()" aria-label="Kapat">✕</button></div>
+    <select id="psYear" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px;margin-bottom:8px"></select>
+    <div class="primsum" id="primSum"></div>
+    <p class="syp" style="font-size:12px;color:var(--muted)">"İşlem Yapıldı" teklifler, işlem tarihine (prim ayı) göre aylara dağıtılır. Çarpan uygulanmaz.</p>
+  </div>
+</div>
 <!-- SENKRON -->
 <div class="sybox" id="syncBox">
   <div class="sycard">
@@ -1162,8 +1180,10 @@
     <div id="syIn" style="display:none">
       <p class="syp">Bağlı depo: <b id="syWho"></b></p>
       <div class="syrow"><button onclick="syncNow(true)">🔄 Şimdi eşitle</button><button onclick="syLogout()">Bağlantıyı kes</button></div>
+      <div class="docstore" id="docStore"></div>
     </div>
     <div class="systat" id="syStatus"></div>
+    <p class="syp" style="font-size:11px;color:#778;margin:8px 0 0">Sürüm 2026-12-19 · belge bulutu, yedek hatırlatma, prim özeti</p>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -1856,6 +1876,45 @@ function savePrimTab(){
 function resetPrimTab(){ if(!confirm('Tüm değerler yazılım ile gelen 2026 tablosuna dönsün mü?')) return; try{ localStorage.removeItem('tt_prim_v1'); }catch(e){} openPrimTab(); renderHist(); }
 document.getElementById('primTabBtn').addEventListener('click', openPrimTab);
 
+/* ---- aylık prim özeti ---- */
+function primSumData(){
+  const out = {};
+  loadRecs().forEach(r => {
+    if(r.durum !== 'islem') return;
+    const d = recDate(r, 'islem'); if(!d) return;
+    const c = primCalc(r), Y = out[d.y] = out[d.y] || {}, M = Y[d.m] = Y[d.m] || {n:0, y:0, t:0};
+    M.n++; M.y += c.yeniTL; M.t += c.ntTL;
+  });
+  return out;
+}
+function renderPrimSum(){
+  const data = primSumData(), y = document.getElementById('psYear').value, box = document.getElementById('primSum');
+  const Y = data[y];
+  if(!Y){ box.innerHTML = '<p class="syp">Bu yıl için "İşlem Yapıldı" kaydı yok.</p>'; return; }
+  let n = 0, tot = 0, yeni = 0, nt = 0;
+  let h = '<div class="ps-row ps-head"><span>Ay</span><span>Firma</span><span style="text-align:right">Prim</span></div>';
+  for(let m = 0; m < 12; m++){
+    const M = Y[m]; if(!M) continue;
+    n += M.n; yeni += M.y; nt += M.t; tot += M.y + M.t;
+    h += '<div class="ps-row"><span>' + MONTHS[m] + '</span><span>' + M.n + '</span><b>' + fmtTL(M.y + M.t) + '</b></div>';
+  }
+  h += '<div class="ps-row ps-tot"><span>' + y + ' toplam</span><span>' + n + '</span><b>' + fmtTL(tot) + '</b></div>';
+  h += '<p class="syp" style="font-size:12px;margin:8px 0 0">Yeni hat ' + fmtTL(yeni) + ' · Numara taşıma ' + fmtTL(nt) + '</p>';
+  box.innerHTML = h;
+}
+function openPrimSum(){
+  const data = primSumData(), years = Object.keys(data).sort((a, b) => b - a), sel = document.getElementById('psYear');
+  const cur = String(new Date().getFullYear());
+  if(years.indexOf(cur) < 0) years.unshift(cur);
+  sel.innerHTML = years.map(y => '<option value="' + y + '">' + y + '</option>').join('');
+  sel.value = cur;
+  renderPrimSum();
+  document.getElementById('primSumBox').classList.add('open');
+}
+function closePrimSum(){ document.getElementById('primSumBox').classList.remove('open'); }
+document.getElementById('psYear').addEventListener('change', renderPrimSum);
+document.getElementById('primSumBtn').addEventListener('click', function(e){ e.preventDefault(); openPrimSum(); });
+
 function cardHtml(r){
   {
     const items = (Array.isArray(r.items) ? r.items : []).map(i => i.qty + '× ' + i.name).join(', ');
@@ -1900,6 +1959,7 @@ function openHist(){
 }
 function openHistReal(){
   renderHist();
+  renderBkNote();
   loadDocCounts().then(renderHist);
   document.getElementById('histOverlay').classList.add('open');
   document.body.style.overflow = 'hidden';
@@ -2016,12 +2076,23 @@ document.getElementById('histList').addEventListener('click', function(e){
     openDoc(btn.closest('.doc-item').dataset.did);
   }
   else if(btn.dataset.act === 'doc-share'){
-    getDoc(btn.closest('.doc-item').dataset.did).then(d => { if(d) shareDoc(d); });
+    getDoc(btn.closest('.doc-item').dataset.did).then(async d => {
+      if(!d) return;
+      try{ d = await withBlob(d); }catch(e){ toast('Belge buluttan indirilemedi: ' + e.message); return; }
+      shareDoc(d);
+    });
   }
   else if(btn.dataset.act === 'doc-del'){
     const did = btn.closest('.doc-item').dataset.did;
-    if(confirm('Bu belge silinsin mi?')){
+    if(confirm(syIsOn() ? 'Bu belge telefondan VE buluttan (GitHub) silinecek, geri alınamaz.\n\nSadece telefondan kaldırmak için ☁️ düğmesini kullan.\n\nYine de silinsin mi?' : 'Bu belge silinsin mi?')){
       delDoc(did).then(loadDocCounts).then(() => renderDocPanel(id)).catch(() => toast('Belge silinemedi'));
+    }
+  }
+  else if(btn.dataset.act === 'doc-evict'){
+    const did = btn.closest('.doc-item').dataset.did;
+    if(confirm('Belge telefondan kaldırılacak, bulutta (özel GitHub deposu) kalacak. Açınca internetten gelir.\n\nDevam edilsin mi?')){
+      toast('Bulut kontrol ediliyor...');
+      evictDocs([did]).then(r => { toast(r.n ? 'Belge telefondan kaldırıldı ✓' : 'Henüz buluta yüklenmemiş: ☁️ Senkron → Şimdi eşitle, sonra tekrar dene'); return loadDocCounts(); }).then(() => renderDocPanel(id)).catch(e => toast('Hata: ' + e.message));
     }
   }
 });
@@ -2037,6 +2108,15 @@ document.getElementById('histChips').addEventListener('click', function(e){
 document.getElementById('histSearch').addEventListener('input', renderHist);
 
 // ---- yedekle / geri yükle ----
+function renderBkNote(){
+  const el = document.getElementById('bkNote'); if(!el) return;
+  const n = loadRecs().length, last = lsGet('tt_lastbackup', 0);
+  const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
+  if(!n || (last && days < 7)){ el.style.display = 'none'; return; }
+  el.textContent = last ? ('⏰ Son yedek ' + days + ' gün önce. Aşağıdan 💾 Yedekle\'ye basıp Gmail\'e gönder.') : '⏰ Henüz yedek alınmadı. Aşağıdan 💾 Yedekle\'ye basıp Gmail\'e gönder.';
+  el.style.display = 'block';
+}
+function markBackup(){ lsSet('tt_lastbackup', Date.now()); renderBkNote(); }
 async function exportHist(){
   const list = loadRecs();
   if(!list.length){ toast('Yedeklenecek kayıt yok'); return; }
@@ -2048,7 +2128,10 @@ async function exportHist(){
     const ids = new Set(list.map(r => r.id));
     docs = (await allDocs()).filter(d => ids.has(d.recId));
   }catch(e){ docs = []; }
-
+  const cloudOnly = docs.filter(d => !d.blob).length;
+  docs = docs.filter(d => d.blob);
+  const docBytes = docs.reduce((t, d) => t + (d.size || 0), 0);
+  if(docs.length && docBytes > 15 * 1024 * 1024 && confirm('Belgeler ' + fmtSize(docBytes) + ' tutuyor, e-postaya sığmayabilir.\n\nTamam = belgesiz yedek (sadece kayıtlar, küçük)\nİptal = belgelerle birlikte')) docs = [];
   let blob, name, mime;
   if(!docs.length){
     // belge yoksa eski, küçük .json yedeği
@@ -2080,7 +2163,9 @@ async function exportHist(){
   try{
     const file = new File([blob], name, {type:mime});
     if(navigator.canShare && navigator.canShare({files:[file]})){
-      await navigator.share({files:[file], title:'Teklif Yedeği'});
+      await navigator.share({files:[file], title:'Teklif Yedeği ' + day});
+      markBackup();
+      if(cloudOnly) toast(cloudOnly + ' belge sadece bulutta olduğu için yedeğe girmedi');
       return;
     }
   }catch(err){
@@ -2091,7 +2176,8 @@ async function exportHist(){
   a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 60000);
-  toast('Yedek indirildi (' + fmtSize(blob.size) + ')');
+  markBackup();
+  toast('Yedek indirildi (' + fmtSize(blob.size) + ')' + (cloudOnly ? ' · ' + cloudOnly + ' belge sadece bulutta, yedekte yok' : ''));
 }
 
 document.getElementById('histImport').addEventListener('change', async function(){
@@ -2307,11 +2393,12 @@ async function renderDocPanel(recId){
 
   const items = docs.map(d =>
     '<div class="doc-item" data-did="' + esc(d.id) + '">' +
-      '<span class="doc-ico">' + (isViewableImg(d) ? '🖼' : '📄') + '</span>' +
+      '<span class="doc-ico">' + (!d.blob ? '☁️' : (isViewableImg(d) ? '🖼' : '📄')) + '</span>' +
       '<div class="doc-meta"><b>' + esc(d.kategori || 'Belge') + '</b>' +
-        '<small>' + esc(d.name) + ' · ' + fmtSize(d.size) + ' · ' + esc(new Date(d.added).toLocaleDateString('tr-TR')) + '</small></div>' +
+        '<small>' + esc(d.name) + ' · ' + fmtSize(d.size) + ' · ' + esc(new Date(d.added).toLocaleDateString('tr-TR')) + (d.blob ? '' : ' · ☁️ sadece bulutta') + '</small></div>' +
       '<button class="open" data-act="doc-open">Aç</button>' +
       '<button data-act="doc-share" aria-label="Paylaş">↗</button>' +
+      (d.blob && syIsOn() ? '<button data-act="doc-evict" aria-label="Telefondan kaldır, bulutta kalsın" title="Telefondan kaldır (bulutta kalır)">☁️</button>' : '') +
       '<button class="del" data-act="doc-del" aria-label="Sil">🗑</button>' +
     '</div>').join('');
 
@@ -2324,9 +2411,61 @@ async function renderDocPanel(recId){
     '<div class="doc-list">' + (failed
       ? '<div class="doc-empty">Belge depolama bu tarayıcıda kullanılamıyor.</div>'
       : (items || '<div class="doc-empty">Henüz belge yok. Önce türünü seç, sonra fotoğraf çek veya dosya seç.</div>')) + '</div>' +
-    '<div class="doc-note">Belgeler yalnızca bu telefonda saklanır. 💾 Yedekle ile zip dosyasına eklenir. Kimlik gibi belgeler içerdiği için yedeği sadece kendine gönder.</div>';
+    '<div class="doc-note">' + (syIsOn() ? 'Belgeler bulutla (özel GitHub deposu) eşitlenir. ☁️ belgeyi telefondan kaldırır, bulutta kalır ve açınca internetten gelir. 🗑 belgeyi her yerden siler. ' : 'Belgeler yalnızca bu telefonda saklanır. ') + '💾 Yedekle ile zip dosyasına eklenir. Kimlik gibi belgeler içerdiği için yedeği sadece kendine gönder.</div>';
   const sel = panel.querySelector('.doc-cat');
   if(sel) sel.value = lastCat;
+}
+
+// ---- belgeyi telefondan kaldır (bulutta kalır) ----
+function syIsOn(){ try{ return syOn(); }catch(e){ return false; } }
+async function docBlob(d){
+  if(d.blob) return d.blob;
+  if(!syIsOn()) throw new Error('bulut bağlı değil');
+  if(!navigator.onLine) throw new Error('internet yok');
+  const r = await ghCall('/contents/b/' + d.id, {}, true);
+  if(!r.ok) throw new Error(ghErr(r));
+  const raw = await r.blob();
+  return new Blob([raw], {type: d.type || 'application/octet-stream'});
+}
+async function withBlob(d){
+  if(d.blob) return d;
+  toast('Buluttan indiriliyor...');
+  return Object.assign({}, d, {blob: await docBlob(d)});
+}
+async function evictDocs(ids){
+  if(!syIsOn()) throw new Error('önce ☁️ Senkron ile buluta bağlan');
+  const tree = await getTree(), dirty = lsGet('tt_dirty_v1', {});
+  let n = 0, bytes = 0, skip = 0;
+  for(const id of ids){
+    const d = await getDoc(id).catch(() => null);
+    if(!d || !d.blob) continue;
+    if(!tree['b/' + id] || !tree['d/' + id + '.json'] || dirty['d:' + id]){ skip++; continue; }
+    await putDoc(Object.assign({}, d, {blob:null, cloud:1}), true);
+    n++; bytes += d.size || 0;
+  }
+  return {n:n, bytes:bytes, skip:skip};
+}
+async function renderDocStore(){
+  const el = document.getElementById('docStore'); if(!el) return;
+  if(!syIsOn()){ el.innerHTML = ''; return; }
+  let all = []; try{ all = await allDocs(); }catch(e){}
+  const loc = all.filter(d => d.blob), cl = all.length - loc.length, bytes = loc.reduce((t, d) => t + (d.size || 0), 0);
+  el.innerHTML = '<b>📎 Belgeler</b><p class="syp">Telefonda: ' + loc.length + ' belge (' + fmtSize(bytes) + ')' + (cl ? ' · sadece bulutta: ' + cl : '') + '</p>' +
+    (loc.length ? '<div class="syrow"><button id="docCleanBtn">📱 Telefondan temizle (bulutta kalır)</button></div>' : '');
+  const b = document.getElementById('docCleanBtn'); if(b) b.addEventListener('click', cleanAllDocs);
+}
+async function cleanAllDocs(){
+  const all = (await allDocs().catch(() => [])).filter(d => d.blob);
+  if(!all.length) return;
+  const bytes = all.reduce((t, d) => t + (d.size || 0), 0);
+  if(!confirm(all.length + ' belge telefondan kaldırılacak (' + fmtSize(bytes) + ' boşalır).\n\nBulutta (özel GitHub deposu) kalır, açınca internetten gelir. Bağlantıyı kesersen açılamazlar.\n\nDevam edilsin mi?')) return;
+  toast('Bulut kontrol ediliyor...');
+  try{
+    await syncNow(false);
+    const r = await evictDocs(all.map(d => d.id));
+    await loadDocCounts(); renderHist(); renderDocStore();
+    toast(r.n + ' belge telefondan kaldırıldı (' + fmtSize(r.bytes) + ')' + (r.skip ? ' · ' + r.skip + ' belge buluta yüklenmediği için kaldı' : ''));
+  }catch(e){ toast('Hata: ' + e.message); }
 }
 
 // ---- görüntüleme / paylaşma ----
@@ -2335,6 +2474,9 @@ async function openDoc(did){
   let d = null;
   try{ d = await getDoc(did); }catch(e){}
   if(!d){ toast('Belge açılamadı'); return; }
+  if(!d.blob){
+    try{ d = await withBlob(d); }catch(e){ toast('Belge buluttan indirilemedi: ' + e.message); return; }
+  }
   if(isViewableImg(d)){
     if(viewerUrl) URL.revokeObjectURL(viewerUrl);
     viewerUrl = URL.createObjectURL(d.blob);
@@ -2545,6 +2687,7 @@ async function pushAll(){
       await putFile('r/' + id + '.json', u8b64(JSON.stringify(o)));
     } else {
       const d = await getDoc(id).catch(() => null);
+      if(d && !d.blob){ delete dirty[key]; lsSet('tt_dirty_v1', dirty); continue; }   /* sadece bulutta olan belge: gönderilecek bir şey yok */
       if(d){
         if(d.size > 20 * 1024 * 1024){ skipped++; delete dirty[key]; lsSet('tt_dirty_v1', dirty); continue; }
         const meta = Object.assign({}, d); delete meta.blob;
@@ -2595,6 +2738,7 @@ async function applyRec(id, o, ts, dirty){
 async function applyDoc(id, o, ts, dirty){
   const loc = await getDoc(id).catch(() => null);
   if(loc && (loc.updatedAt || 0) > ts) return;
+  if(loc && !loc.blob && !o.deleted && ts <= (loc.updatedAt || 0)){ if(dirty['d:' + id]){ delete dirty['d:' + id]; lsSet('tt_dirty_v1', dirty); } return; }   /* telefondan kaldırılmış belge geri indirilmesin */
   if(o.deleted){ if(loc) await delDoc(id, true); }
   else if(o.meta){
     const r = await ghCall('/contents/b/' + id, {}, true);
@@ -2650,6 +2794,7 @@ function renderSyncUI(){
   document.getElementById('syIn').style.display = on ? 'block' : 'none';
   document.getElementById('syWho').textContent = sy.repo || '';
   syStatus(syMsg || (on ? 'Bağlı' : 'Bağlı değil'));
+  renderDocStore();
 }
 async function syLogin(){
   const repo = document.getElementById('syRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '');
@@ -2666,8 +2811,9 @@ async function syLogin(){
     sy.emptyOk = 1; syPersist(); renderSyncUI(); syncNow(true);
   }catch(e){ sy = keep; syStatus('Hata: ' + e.message); }
 }
-function syLogout(){
-  if(!confirm('Bağlantı kesilsin mi? Bu telefondaki veriler silinmez, sadece eşitleme durur.')) return;
+async function syLogout(){
+  let st = 0; try{ st = (await allDocs()).filter(d => !d.blob).length; }catch(e){}
+  if(!confirm(st ? ('DİKKAT: ' + st + ' belge sadece bulutta duruyor. Bağlantıyı kesersen bu belgeler açılamaz.\n\nYine de bağlantı kesilsin mi?') : 'Bağlantı kesilsin mi? Bu telefondaki veriler silinmez, sadece eşitleme durur.')) return;
   sy = {}; syPersist(); lsSet('tt_dirty_v1', {}); syMsg = ''; renderSyncUI(); syStatus('Bağlı değil');
 }
 document.getElementById('syncBtn').addEventListener('click', openSync);
@@ -2675,6 +2821,15 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden) syncN
 window.addEventListener('online', () => syncNow(false));
 setInterval(() => { if(!document.hidden) syncNow(false); }, 60000);
 if(syOn()) setTimeout(() => syncNow(false), 1500);
+setTimeout(function(){
+  try{
+    const n = loadRecs().length, last = lsGet('tt_lastbackup', 0), today = todayYmd();
+    if(n && (!last || Date.now() - last >= 7 * 86400000) && lsGet('tt_bknag', '') !== today){
+      lsSet('tt_bknag', today);
+      toast('⏰ Yedek zamanı: Teklif Geçmişi → 💾 Yedekle → Gmail');
+    }
+  }catch(e){}
+}, 3500);
 syStatus(syOn() ? 'Bağlı' : '');
 
 /* ================= PIN KİLİDİ ================= */
