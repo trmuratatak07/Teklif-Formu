@@ -1183,7 +1183,7 @@
       <div class="docstore" id="docStore"></div>
     </div>
     <div class="systat" id="syStatus"></div>
-    <p class="syp" style="font-size:11px;color:#778;margin:8px 0 0">Sürüm 2026-12-19 · belge bulutu, yedek hatırlatma, prim özeti</p>
+    <p class="syp" style="font-size:11px;color:#778;margin:8px 0 0">Sürüm 2026-12-19b · belge bulutu, bulutta doğrula, yedek hatırlatma, prim özeti</p>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -2451,8 +2451,33 @@ async function renderDocStore(){
   let all = []; try{ all = await allDocs(); }catch(e){}
   const loc = all.filter(d => d.blob), cl = all.length - loc.length, bytes = loc.reduce((t, d) => t + (d.size || 0), 0);
   el.innerHTML = '<b>📎 Belgeler</b><p class="syp">Telefonda: ' + loc.length + ' belge (' + fmtSize(bytes) + ')' + (cl ? ' · sadece bulutta: ' + cl : '') + '</p>' +
-    (loc.length ? '<div class="syrow"><button id="docCleanBtn">📱 Telefondan temizle (bulutta kalır)</button></div>' : '');
+    (all.length ? '<div class="syrow"><button id="docVerifyBtn">🔍 Bulutta doğrula</button></div><div class="systat" id="docVerify"></div>' : '') +
+    (loc.length ? '<div class="syrow" style="margin-top:8px"><button id="docCleanBtn">📱 Telefondan temizle (bulutta kalır)</button></div>' : '');
   const b = document.getElementById('docCleanBtn'); if(b) b.addEventListener('click', cleanAllDocs);
+  const v = document.getElementById('docVerifyBtn'); if(v) v.addEventListener('click', verifyCloudDocs);
+}
+/* hiçbir şeyi silmez: telefondaki her belgenin bulutta karşılığı var mı bakar */
+async function verifyCloudDocs(){
+  const out = document.getElementById('docVerify'), btn = document.getElementById('docVerifyBtn');
+  if(!out) return;
+  if(!navigator.onLine){ out.textContent = 'İnternet yok, doğrulanamadı.'; return; }
+  if(btn) btn.disabled = true;
+  out.textContent = 'Kontrol ediliyor…';
+  try{
+    const tree = await getTree(), all = await allDocs(), dirty = lsGet('tt_dirty_v1', {});
+    const eksik = all.filter(d => !tree['b/' + d.id] || !tree['d/' + d.id + '.json']);
+    const ok = all.length - eksik.length;
+    if(!all.length) out.textContent = 'Kayıtlı belge yok.';
+    else if(!eksik.length) out.textContent = '✓ ' + all.length + ' belgenin hepsi bulutta doğrulandı.';
+    else{
+      const yedekte = eksik.filter(d => d.blob).length, kayip = eksik.length - yedekte;
+      out.innerHTML = '⚠️ ' + all.length + ' belgeden ' + ok + ' tanesi bulutta, <b>' + eksik.length + ' tanesi bulutta YOK</b>:<br>' +
+        eksik.slice(0, 6).map(d => '• ' + esc(d.kategori || 'Belge') + ' — ' + esc(d.name || '') + (d.blob ? '' : ' (telefonda da yok!)')).join('<br>') + (eksik.length > 6 ? '<br>… ve ' + (eksik.length - 6) + ' belge daha' : '') +
+        '<br>' + (yedekte ? 'Telefonda duranlar için <b>Şimdi eşitle</b>\'ye bas, sonra tekrar doğrula. ' : '') + (kayip ? 'Telefonda da olmayanlar için yedek zip\'inden geri yükle.' : '') +
+        (Object.keys(dirty).some(k => k[0] === 'd') ? '<br>Gönderilmeyi bekleyen belgeler var.' : '');
+    }
+  }catch(e){ out.textContent = 'Hata: ' + e.message; }
+  finally{ if(btn) btn.disabled = false; }
 }
 async function cleanAllDocs(){
   const all = (await allDocs().catch(() => [])).filter(d => d.blob);
