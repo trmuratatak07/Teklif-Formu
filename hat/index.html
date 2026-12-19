@@ -29,6 +29,8 @@ h1{font-size:22px;margin:0;letter-spacing:-.01em}
 section,details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
 details>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
 details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"▾";margin-left:auto;color:var(--muted);font-weight:400}
+details[open]>summary::after{content:"▴"}
 details[open]>summary{margin-bottom:12px}
 h2{font-size:12px;margin:0;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500;color:var(--muted);min-width:0}
@@ -109,12 +111,12 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     <p class="sub">Numara ve SIM'i kameradan okut ya da yaz, düzelt. 10 hatta kadar 3 sayfalı PDF form, 10 ve üzeri için Excel indir. Girdiklerin otomatik kaydedilir.</p>
   </header>
 
-  <section id="aktifSec">
-    <h2>Açık firma</h2>
+  <details id="aktifSec">
+    <summary>Açık firma</summary>
     <div class="modenote" id="aktifBilgi"></div>
     <button id="yeniFirma" class="primary" type="button">Yeni firma başlat</button>
     <p class="hint">Açık firma arşive kaydedilir ve form boşalır. Sabit bilgiler ve tarifeler kalır.</p>
-  </section>
+  </details>
 
   <details id="arsivBox">
     <summary>Firma arşivi <span class="cnt" id="arsivSay"></span></summary>
@@ -122,8 +124,8 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     <div id="arsivList"></div>
   </details>
 
-  <section>
-    <h2>Çıktı türü</h2>
+  <details>
+    <summary>Çıktı türü</summary>
     <div class="seg" id="modeSeg">
       <button type="button" data-m="auto">Otomatik</button>
       <button type="button" data-m="pdf">PDF Form</button>
@@ -135,7 +137,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
       <div class="seg" id="padSeg"><button type="button" data-p="100">%100 (pay yok)</button><button type="button" data-p="95">%95</button><button type="button" data-p="90">%90</button></div>
       <p class="hint">Yazdırınca kenar kesiliyorsa payı artır (%90). Önizleme seçilen payı gösterir.</p>
     </div>
-  </section>
+  </details>
 
   <details id="sabitBox">
     <summary>Sabit bilgiler <span class="cnt" id="sabitDurum"></span></summary>
@@ -149,8 +151,8 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     <p class="hint">Bu bilgiler yalnızca bu telefonda saklanır, bir kez girmen yeterli. Kalıptaki {dk}, {sms}, {gb} yerine tarifenin değerleri gelir.</p>
   </details>
 
-  <section>
-    <h2>Tarifeler</h2>
+  <details>
+    <summary>Tarifeler</summary>
     <div class="chips" id="tarifeChips"></div>
     <p class="hint">Bir tarifeye dokunursan yeni eklenen ve okunan hatlar o tarife ile gelir (çerçeveli olan).</p>
     <div class="row3">
@@ -162,7 +164,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
       <button id="tarifeEkle" type="button">Tarife ekle</button>
       <button id="tarifeHepsi" type="button" class="ghost">Seçili tarifeyi tüm hatlara uygula</button>
     </div>
-  </section>
+  </details>
 
   <section class="pdfonly" id="formSec">
     <h2>Formlar (her form bir firma)</h2>
@@ -201,19 +203,19 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     <div id="warns" class="warns" role="status" aria-live="polite"></div>
   </section>
 
-  <section class="pdfonly">
-    <h2>PDF önizleme</h2>
+  <details class="pdfonly">
+    <summary>PDF önizleme</summary>
     <p class="hint">İndirilecek PDF'in 3 sayfası. 3. sayfa (imza ve tarih) olduğu gibi, yazısız eklenir.</p>
     <div class="pvwrap"><canvas id="pv0" aria-label="Form sayfa 1 önizleme"></canvas><canvas id="pv1" aria-label="Form sayfa 2 önizleme"></canvas><canvas id="pv2" aria-label="Form sayfa 3 önizleme"></canvas></div>
-  </section>
+  </details>
 
-  <section class="xlsonly">
-    <h2 id="xlsTitle">Excel önizleme</h2>
+  <details class="xlsonly">
+    <summary id="xlsTitle">Excel önizleme</summary>
     <div class="tablewrap" tabindex="0"><table id="prev"></table></div>
-  </section>
+  </details>
 
   <div id="msg" class="msg" role="status" aria-live="polite"></div>
-  <p class="ver">Hat Giriş · sürüm 8</p>
+  <p class="ver">Hat Giriş · sürüm 9</p>
 </main>
 
 <div class="bar"><div>
