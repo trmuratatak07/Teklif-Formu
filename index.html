@@ -866,6 +866,28 @@
     color:var(--navy);
     cursor:pointer;
   }
+  .bak-list{display:flex;flex-direction:column;gap:8px}
+  .bak-list button,.bak-list .bak-lbl{display:block;text-align:left;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#f3f7fb;font-weight:800;color:var(--navy);font-size:15px;cursor:pointer}
+  .bak-list small{display:block;font-weight:500;font-size:12px;color:var(--muted);margin-top:2px}
+  .evrak-btn{display:none;width:100%;margin:0 0 10px;padding:13px;border-radius:12px;border:2px solid var(--teal-dark);background:#e9f8f8;color:var(--navy);font-weight:800;font-size:15px;text-align:center;cursor:pointer}
+  #evrakBox{z-index:1400}
+  #evrakBox .sycard{max-height:88vh;display:flex;flex-direction:column;padding:14px}
+  .ev-add{display:flex;gap:6px;margin-bottom:8px}
+  .ev-add select{flex:1;min-width:0;padding:9px;border:1px solid var(--line);border-radius:10px;font-size:14px;background:#fff}
+  .ev-add button{flex:0 0 auto;border:0;border-radius:10px;padding:9px 12px;background:var(--teal-dark);color:#fff;font-weight:800;font-size:13px}
+  .ev-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:4px}
+  .ev-chips button{flex:0 0 auto;border:1px solid var(--line);background:#f3f7fb;border-radius:99px;padding:6px 12px;font-size:12.5px;font-weight:700;color:var(--navy)}
+  .ev-chips button.on{background:var(--teal-dark);border-color:var(--teal-dark);color:#fff}
+  .ev-list{overflow-y:auto;flex:1;min-height:80px;border-top:1px solid var(--line)}
+  .ev-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #f0f3f8}
+  .ev-row input{width:22px;height:22px;flex:0 0 auto;margin:0;padding:0}
+  .ev-row .m{flex:1;min-width:0;font-size:13px;line-height:1.3}
+  .ev-row .m b{display:block}
+  .ev-row .m small{color:var(--muted);word-break:break-all}
+  .ev-row button{flex:0 0 auto;border:1px solid var(--line);background:#f3f7fb;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:700;color:var(--navy)}
+  .ev-foot{display:flex;gap:8px;padding-top:10px}
+  .ev-foot button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--line);background:#f3f7fb;font-weight:800;color:var(--navy);font-size:14px}
+  .ev-foot button.pri{background:#1f7a5c;border-color:#1f7a5c;color:#fff;flex:2}
   .primsum .ps-row{display:grid;grid-template-columns:1fr 54px 104px;gap:6px;padding:7px 0;border-bottom:1px solid #f0f3f8;font-size:13px;align-items:center}
   .primsum .ps-head{font-size:11px;font-weight:700;color:var(--muted)}
   .primsum .ps-row span:nth-child(2),.primsum .ps-row b{text-align:right}
@@ -1078,6 +1100,7 @@
     <div class="hist-chips" id="histChips"></div>
   </div>
   <div class="hist-body">
+    <button class="evrak-btn" id="evrakBtn" type="button"></button>
     <div class="bk-note" id="bkNote"></div>
     <div class="hist-filters">
       <div class="f-row">
@@ -1110,8 +1133,8 @@
   <div class="hist-foot">
     <button id="syncBtn">☁️ Senkron</button>
     <button id="primTabBtn">💰 Prim Tablosu</button>
-    <button onclick="exportHist()">💾 Yedekle</button>
-    <label>📥 Yedekten Yükle<input type="file" id="histImport" accept=".zip,.json,application/zip,application/json" hidden></label>
+    <button id="bakBtn" type="button">💾 Yedek</button>
+    <button id="evrakFootBtn" type="button">📎 Evrak</button>
   </div>
 </div>
 
@@ -1158,6 +1181,27 @@
     <div class="systat" id="primTabStat"></div>
   </div>
 </div>
+<!-- YEDEK / EVRAK MENÜSÜ -->
+<div class="sybox" id="backupBox">
+  <div class="sycard">
+    <div class="syhead"><b>💾 Yedek / Geri Yükle</b><button onclick="closeBak()" aria-label="Kapat">✕</button></div>
+    <div class="bak-list">
+      <button id="bakExport" type="button">💾 Yedekle<small>Zip/JSON hazırlar, Gmail'e gönderirsin</small></button>
+      <label class="bak-lbl">📥 Yedekten Yükle<small>Daha önce aldığın yedek dosyasını seç</small><input type="file" id="histImport" accept=".zip,.json,application/zip,application/json" hidden></label>
+    </div>
+    <div class="systat" id="bakInfo"></div>
+  </div>
+</div>
+<!-- EVRAKLARIM -->
+<div class="sybox" id="evrakBox">
+  <div class="sycard">
+    <div class="syhead"><b>📎 Evraklarım</b><button onclick="closeEvrak()" aria-label="Kapat">✕</button></div>
+    <div class="ev-add"><select id="evCat" aria-label="Belge türü"></select><button id="evCam" type="button">📷 Çek</button><button id="evFile" type="button">📁 Dosya</button></div>
+    <div class="ev-chips" id="evChips"></div>
+    <div class="ev-list" id="evList"></div>
+    <div class="ev-foot"><button id="evAll" type="button">Tümünü seç</button><button id="evShare" class="pri" type="button">↗ Seçilenleri paylaş</button></div>
+  </div>
+</div>
 <!-- PRİM ÖZETİ -->
 <div class="sybox" id="primSumBox">
   <div class="sycard">
@@ -1183,7 +1227,7 @@
       <div class="docstore" id="docStore"></div>
     </div>
     <div class="systat" id="syStatus"></div>
-    <p class="syp" style="font-size:11px;color:#778;margin:8px 0 0">Sürüm 2026-12-19b · belge bulutu, bulutta doğrula, yedek hatırlatma, prim özeti</p>
+    <p class="syp" style="font-size:11px;color:#778;margin:8px 0 0">Sürüm 2026-12-20a · hızlı evrak paylaşımı, belge bulutu, bulutta doğrula, yedek hatırlatma, prim özeti</p>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -2113,7 +2157,7 @@ function renderBkNote(){
   const n = loadRecs().length, last = lsGet('tt_lastbackup', 0);
   const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
   if(!n || (last && days < 7)){ el.style.display = 'none'; return; }
-  el.textContent = last ? ('⏰ Son yedek ' + days + ' gün önce. Aşağıdan 💾 Yedekle\'ye basıp Gmail\'e gönder.') : '⏰ Henüz yedek alınmadı. Aşağıdan 💾 Yedekle\'ye basıp Gmail\'e gönder.';
+  el.textContent = last ? ('⏰ Son yedek ' + days + ' gün önce. Dokun: 💾 Yedekle → Gmail\'e gönder.') : '⏰ Henüz yedek alınmadı. Dokun: 💾 Yedekle → Gmail\'e gönder.';
   el.style.display = 'block';
 }
 function markBackup(){ lsSet('tt_lastbackup', Date.now()); renderBkNote(); }
@@ -2373,7 +2417,8 @@ async function addDocs(recId, cat, files){
     const p = pendingDoc;
     this.value = '';
     if(!p || !files.length) return;
-    await addDocs(p.recId, lastCat, files);
+    await addDocs(p.recId, p.cat || lastCat, files);
+    try{ if(document.getElementById('evrakBox').classList.contains('open')) renderEvrak(); renderEvrakFoot(); renderEvrakBtn(); }catch(e){}
   });
 });
 
@@ -2492,6 +2537,155 @@ async function cleanAllDocs(){
     toast(r.n + ' belge telefondan kaldırıldı (' + fmtSize(r.bytes) + ')' + (r.skip ? ' · ' + r.skip + ' belge buluta yüklenmediği için kaldı' : ''));
   }catch(e){ toast('Hata: ' + e.message); }
 }
+
+// ---- hızlı evrak erişimi: adında "evrak" geçen kayıt ----
+const evSel = new Set(), evCache = new Map();
+let evCat = 'all', evRecId = null;
+function evrakRec(){
+  const key = 'EVRAK';
+  return loadRecs().find(r => String(r.firma || '').toLocaleUpperCase('tr-TR').indexOf(key) >= 0) || null;
+}
+function renderEvrakBtn(){
+  const b = document.getElementById('evrakBtn'); if(!b) return;
+  const r = evrakRec();
+  if(!r){ b.style.display = 'none'; return; }
+  b.style.display = 'block';
+  b.textContent = '📎 ' + (r.firma || 'Evraklar') + ' (' + (docCounts[r.id] || 0) + ') — dokun, paylaş';
+}
+function renderEvrakFoot(){
+  const f = document.getElementById('evrakFootBtn'); if(!f) return;
+  const r = evrakRec();
+  f.textContent = r ? '📎 Evrak (' + (docCounts[r.id] || 0) + ')' : '📎 Evrak';
+}
+(function(){
+  const rh = renderHist;
+  renderHist = function(){ const x = rh.apply(this, arguments); try{ renderEvrakBtn(); renderEvrakFoot(); }catch(e){} return x; };
+})();
+function niceDocName(d, i, used){
+  const TRM = {'İ':'I','ı':'i','Ş':'S','ş':'s','Ğ':'G','ğ':'g','Ç':'C','ç':'c','Ö':'O','ö':'o','Ü':'U','ü':'u'};
+  let nm = safeName(((d.kategori ? d.kategori + '_' : '') + (d.name || 'belge')).replace(/[İıŞşĞğÇçÖöÜü]/g, c => TRM[c]));
+  if(!/\.[A-Za-z0-9]{2,5}$/.test(nm)) nm += (d.type === 'application/pdf' ? '.pdf' : (/^image\//.test(d.type || '') ? '.jpg' : ''));
+  if(used[nm]){ nm = (i + 1) + '_' + nm; }
+  used[nm] = 1; return nm;
+}
+async function evrakFiles(ids){
+  const files = [], used = {}; let downloaded = 0, fail = 0;
+  for(const id of ids){
+    let d = await getDoc(id).catch(() => null); if(!d) continue;
+    try{
+      if(!d.blob){
+        if(evCache.has(id)) d = Object.assign({}, d, {blob: evCache.get(id)});
+        else{ toast('Buluttan indiriliyor (' + (d.name || 'belge') + ')...'); const bl = await docBlob(d); evCache.set(id, bl); d = Object.assign({}, d, {blob: bl}); downloaded++; }
+      }
+      files.push(new File([d.blob], niceDocName(d, files.length, used), {type: d.type || 'application/octet-stream'}));
+    }catch(e){ fail++; }
+  }
+  return {files, downloaded, fail};
+}
+async function shareEvrak(ids){
+  if(!ids.length){ toast('Önce paylaşılacak belgeleri seç'); return; }
+  const r = await evrakFiles(ids);
+  if(!r.files.length){ toast('Belgeler hazırlanamadı' + (r.fail ? ' (internet/bulut kontrol et)' : '')); return; }
+  try{
+    if(navigator.canShare && navigator.canShare({files: r.files})){
+      await navigator.share({files: r.files, title: 'Evraklar'});
+      if(r.fail) toast(r.fail + ' belge hazırlanamadı, diğerleri paylaşıldı');
+      return;
+    }
+    toast('Bu telefonda çoklu paylaşım açılmadı, belgeleri tek tek ↗ ile paylaş');
+  }catch(e){
+    if(e && e.name === 'AbortError') return;
+    toast(r.downloaded ? 'Belgeler indirildi, şimdi tekrar "Seçilenleri paylaş"a bas' : 'Paylaşım açılamadı, tek tek ↗ ile dene');
+  }
+}
+async function renderEvrak(){
+  const rec = evrakRec(); if(!rec) return;
+  evRecId = rec.id;
+  let docs = []; try{ docs = await docsOf(rec.id); }catch(e){}
+  const cats = []; docs.forEach(d => { const c = d.kategori || 'Diğer'; if(cats.indexOf(c) < 0) cats.push(c); });
+  if(evCat !== 'all' && cats.indexOf(evCat) < 0) evCat = 'all';
+  const chips = document.getElementById('evChips'); chips.innerHTML = '';
+  [['all', 'Tümü (' + docs.length + ')']].concat(cats.map(c => [c, c + ' (' + docs.filter(d => (d.kategori || 'Diğer') === c).length + ')'])).forEach(a => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = a[1]; if(a[0] === evCat) b.className = 'on';
+    b.addEventListener('click', () => { evCat = a[0]; renderEvrak(); }); chips.appendChild(b);
+  });
+  const shown = docs.filter(d => evCat === 'all' || (d.kategori || 'Diğer') === evCat);
+  const list = document.getElementById('evList');
+  list.innerHTML = shown.length ? '' : '<p class="syp">Bu kayıtta belge yok. Kaydın içindeki 📎 Belgeler bölümünden ekle.</p>';
+  shown.forEach(d => {
+    const row = document.createElement('div'); row.className = 'ev-row';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = evSel.has(d.id);
+    cb.addEventListener('change', () => { if(cb.checked) evSel.add(d.id); else evSel.delete(d.id); updEvFoot(); });
+    const m = document.createElement('div'); m.className = 'm';
+    m.innerHTML = '<b>' + esc(d.kategori || 'Belge') + '</b><small>' + (d.blob ? '' : '☁️ ') + esc(d.name || '') + ' · ' + fmtSize(d.size) + '</small>';
+    const open = document.createElement('button'); open.type = 'button'; open.textContent = 'Aç'; open.addEventListener('click', () => openDoc(d.id));
+    const sh = document.createElement('button'); sh.type = 'button'; sh.textContent = '↗'; sh.setAttribute('aria-label', 'Paylaş'); sh.addEventListener('click', () => shareEvrak([d.id]));
+    row.appendChild(cb); row.appendChild(m); row.appendChild(open); row.appendChild(sh); list.appendChild(row);
+  });
+  updEvFoot(shown);
+}
+function updEvFoot(shown){
+  const n = evSel.size;
+  document.getElementById('evShare').textContent = '↗ Seçilenleri paylaş' + (n ? ' (' + n + ')' : '');
+}
+function openEvrak(){
+  evSel.clear(); evCache.clear(); evCat = 'all';
+  fillEvCat(lsGet('tt_evlast', ''));
+  renderEvrak();
+  document.getElementById('evrakBox').classList.add('open');
+}
+function closeEvrak(){ document.getElementById('evrakBox').classList.remove('open'); evCache.clear(); }
+document.getElementById('evrakBtn').addEventListener('click', openEvrak);
+const EV_DEF = ['Taahhüt Sözleşmesi', 'Diğer'];
+function evCats(){ const c = lsGet('tt_evcats', null); return (Array.isArray(c) && c.length) ? c : EV_DEF.slice(); }
+function fillEvCat(want){
+  const cs = document.getElementById('evCat'), list = evCats();
+  cs.innerHTML = list.map(c => '<option>' + esc(c) + '</option>').join('') + '<option value="__new">➕ Yeni tür ekle…</option>';
+  cs.value = list.indexOf(want) >= 0 ? want : list[0];
+}
+document.getElementById('evCat').addEventListener('change', function(){
+  if(this.value === '__new'){
+    const nm = (prompt('Yeni belge türü (ör. Taahhüt Sözleşmesi Eylül 2026)') || '').trim().slice(0, 40);
+    if(!nm){ fillEvCat(lsGet('tt_evlast', '')); return; }
+    const list = evCats(); if(list.indexOf(nm) < 0) list.push(nm);
+    lsSet('tt_evcats', list); lsSet('tt_evlast', nm); fillEvCat(nm);
+  }else lsSet('tt_evlast', this.value);
+});
+function evPick(id){
+  if(!evRecId){ toast('Evrak kaydı bulunamadı'); return; }
+  const cat = document.getElementById('evCat').value;
+  if(!cat || cat === '__new'){ toast('Önce belge türünü seç'); return; }
+  lsSet('tt_evlast', cat);
+  pendingDoc = {recId: evRecId, cat: cat};
+  document.getElementById(id).click();
+}
+document.getElementById('evCam').addEventListener('click', () => evPick('docCam'));
+document.getElementById('evFile').addEventListener('click', () => evPick('docFile'));
+document.getElementById('evShare').addEventListener('click', () => shareEvrak(Array.from(evSel)));
+document.getElementById('evAll').addEventListener('click', async function(){
+  let docs = []; try{ docs = await docsOf(evRecId); }catch(e){}
+  const vis = docs.filter(d => evCat === 'all' || (d.kategori || 'Diğer') === evCat);
+  const all = vis.length && vis.every(d => evSel.has(d.id));
+  vis.forEach(d => { if(all) evSel.delete(d.id); else evSel.add(d.id); });
+  renderEvrak();
+});
+
+// ---- yedek / evrak menüsü ----
+function openBak(){
+  const last = lsGet('tt_lastbackup', 0);
+  const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
+  document.getElementById('bakInfo').textContent = !last ? 'Henüz yedek alınmadı.' : (days === 0 ? 'Son yedek: bugün.' : 'Son yedek: ' + days + ' gün önce.');
+  document.getElementById('backupBox').classList.add('open');
+}
+function closeBak(){ document.getElementById('backupBox').classList.remove('open'); }
+document.getElementById('bakBtn').addEventListener('click', openBak);
+document.getElementById('evrakFootBtn').addEventListener('click', function(){
+  if(!evrakRec()){ toast('Adında "Evraklar" geçen bir kayıt aç, belgeleri içine ekle'); return; }
+  openEvrak();
+});
+document.getElementById('bakExport').addEventListener('click', function(){ closeBak(); exportHist(); });
+document.getElementById('histImport').addEventListener('change', closeBak);
+document.getElementById('bkNote').addEventListener('click', openBak);
 
 // ---- görüntüleme / paylaşma ----
 let viewerUrl = null, viewerDoc = null;
@@ -2851,7 +3045,7 @@ setTimeout(function(){
     const n = loadRecs().length, last = lsGet('tt_lastbackup', 0), today = todayYmd();
     if(n && (!last || Date.now() - last >= 7 * 86400000) && lsGet('tt_bknag', '') !== today){
       lsSet('tt_bknag', today);
-      toast('⏰ Yedek zamanı: Teklif Geçmişi → 💾 Yedekle → Gmail');
+      toast('⏰ Yedek zamanı: Teklif Geçmişi → 💾 Yedek → Yedekle → Gmail');
     }
   }catch(e){}
 }, 3500);
@@ -2914,7 +3108,7 @@ document.addEventListener('visibilitychange', () => {
     lockNow(null, function(){ closeHist(); });
 });
 document.addEventListener('click', e => {
-  if(e.target.closest && e.target.closest('[data-act="doc-cam"],[data-act="doc-file"],[data-act="doc-share"],#shareBtn,#pdfBtn')) pinSuppress = Date.now() + 300000;
+  if(e.target.closest && e.target.closest('[data-act="doc-cam"],[data-act="doc-file"],[data-act="doc-share"],#shareBtn,#pdfBtn,#evrakBox button,#backupBox button,#backupBox label')) pinSuppress = Date.now() + 300000;
 }, true);
 
 function openPin(){
