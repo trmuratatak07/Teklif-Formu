@@ -880,10 +880,10 @@
   .ev-chips button.on{background:var(--teal-dark);border-color:var(--teal-dark);color:#fff}
   .ev-list{overflow-y:auto;flex:1;min-height:80px;border-top:1px solid var(--line)}
   .ev-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #f0f3f8}
-  .ev-row input{width:22px;height:22px;flex:0 0 auto;margin:0;padding:0}
-  .ev-row .m{flex:1;min-width:0;font-size:13px;line-height:1.3}
+  #evrakBox .ev-row input[type=checkbox]{width:22px;height:22px;min-width:22px;flex:0 0 22px;margin:0;padding:0}
+  .ev-row .m{flex:1 1 0;min-width:0;font-size:13px;line-height:1.3}
   .ev-row .m b{display:block}
-  .ev-row .m small{color:var(--muted);word-break:break-all}
+  .ev-row .m small{color:var(--muted);overflow-wrap:anywhere}
   .ev-row button{flex:0 0 auto;border:1px solid var(--line);background:#f3f7fb;border-radius:8px;padding:8px 10px;font-size:13px;font-weight:700;color:var(--navy)}
   .ev-foot{display:flex;gap:8px;padding-top:10px}
   .ev-foot button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--line);background:#f3f7fb;font-weight:800;color:var(--navy);font-size:14px}
@@ -1227,7 +1227,7 @@
       <div class="docstore" id="docStore"></div>
     </div>
     <div class="systat" id="syStatus"></div>
-    <p class="syp" style="font-size:11px;color:#778;margin:8px 0 0">Sürüm 2026-12-20a · hızlı evrak paylaşımı, belge bulutu, bulutta doğrula, yedek hatırlatma, prim özeti</p>
+    <p class="syp" style="font-size:11px;color:#778;margin:8px 0 0">Sürüm 2026-12-20b · hızlı evrak paylaşımı, belge bulutu, bulutta doğrula, yedek hatırlatma, prim özeti</p>
   </div>
 </div>
 <div class="toast" id="toast"></div>
