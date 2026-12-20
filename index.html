@@ -888,6 +888,10 @@
   .ev-foot{display:flex;gap:8px;padding-top:10px}
   .ev-foot button{flex:1;padding:12px;border-radius:10px;border:1px solid var(--line);background:#f3f7fb;font-weight:800;color:var(--navy);font-size:14px}
   .ev-foot button.pri{background:#1f7a5c;border-color:#1f7a5c;color:#fff;flex:2}
+  .ev-foot button{font-size:13px;padding:12px 6px}
+  .ev-grp{display:flex;align-items:center;gap:8px;padding:10px 0 4px;font-size:12px;font-weight:800;color:var(--teal-dark);text-transform:none}
+  .ev-grp span{flex:1}
+  .ev-grp button{border:1px solid var(--line);background:#f3f7fb;border-radius:8px;padding:4px 9px;font-size:12px;font-weight:700;color:var(--navy)}
   .primsum .ps-row{display:grid;grid-template-columns:1fr 54px 104px;gap:6px;padding:7px 0;border-bottom:1px solid #f0f3f8;font-size:13px;align-items:center}
   .primsum .ps-head{font-size:11px;font-weight:700;color:var(--muted)}
   .primsum .ps-row span:nth-child(2),.primsum .ps-row b{text-align:right}
@@ -1199,7 +1203,7 @@
     <div class="ev-add"><select id="evCat" aria-label="Belge türü"></select><button id="evCam" type="button">📷 Çek</button><button id="evFile" type="button">📁 Dosya</button></div>
     <div class="ev-chips" id="evChips"></div>
     <div class="ev-list" id="evList"></div>
-    <div class="ev-foot"><button id="evAll" type="button">Tümünü seç</button><button id="evShare" class="pri" type="button">↗ Seçilenleri paylaş</button></div>
+    <div class="ev-foot"><button id="evAll" type="button">Tümünü seç</button><button id="evMove" type="button">🏷 Tür</button><button id="evShare" class="pri" type="button">↗ Paylaş</button></div>
   </div>
 </div>
 <!-- PRİM ÖZETİ -->
@@ -1227,7 +1231,7 @@
       <div class="docstore" id="docStore"></div>
     </div>
     <div class="systat" id="syStatus"></div>
-    <p class="syp" style="font-size:11px;color:#778;margin:8px 0 0">Sürüm 2026-12-20b · hızlı evrak paylaşımı, belge bulutu, bulutta doğrula, yedek hatırlatma, prim özeti</p>
+    <p class="syp" style="font-size:11px;color:#778;margin:8px 0 0">Sürüm 2026-12-20c · hızlı evrak paylaşımı, belge bulutu, bulutta doğrula, yedek hatırlatma, prim özeti</p>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -2603,6 +2607,7 @@ async function renderEvrak(){
   evRecId = rec.id;
   let docs = []; try{ docs = await docsOf(rec.id); }catch(e){}
   const cats = []; docs.forEach(d => { const c = d.kategori || 'Diğer'; if(cats.indexOf(c) < 0) cats.push(c); });
+  cats.sort(trSort); evUsedCats = cats;
   if(evCat !== 'all' && cats.indexOf(evCat) < 0) evCat = 'all';
   const chips = document.getElementById('evChips'); chips.innerHTML = '';
   [['all', 'Tümü (' + docs.length + ')']].concat(cats.map(c => [c, c + ' (' + docs.filter(d => (d.kategori || 'Diğer') === c).length + ')'])).forEach(a => {
@@ -2610,14 +2615,27 @@ async function renderEvrak(){
     b.addEventListener('click', () => { evCat = a[0]; renderEvrak(); }); chips.appendChild(b);
   });
   const shown = docs.filter(d => evCat === 'all' || (d.kategori || 'Diğer') === evCat);
+  shown.sort((x, y) => trSort(x.kategori || 'Diğer', y.kategori || 'Diğer') || trSort(x.name || '', y.name || ''));
   const list = document.getElementById('evList');
-  list.innerHTML = shown.length ? '' : '<p class="syp">Bu kayıtta belge yok. Kaydın içindeki 📎 Belgeler bölümünden ekle.</p>';
+  list.innerHTML = shown.length ? '' : '<p class="syp">Bu kayıtta belge yok. Yukarıdan tür seçip 📷 Çek ya da 📁 Dosya ile ekle.</p>';
+  let lastG = null;
   shown.forEach(d => {
+    const g = d.kategori || 'Diğer';
+    if(g !== lastG){
+      lastG = g;
+      const grp = shown.filter(x => (x.kategori || 'Diğer') === g);
+      const h = document.createElement('div'); h.className = 'ev-grp';
+      h.innerHTML = '<span>' + esc(g) + ' (' + grp.length + ')</span>';
+      const gb = document.createElement('button'); gb.type = 'button';
+      const all = grp.every(x => evSel.has(x.id)); gb.textContent = all ? 'Seçimi kaldır' : 'Hepsini seç';
+      gb.addEventListener('click', () => { grp.forEach(x => { if(all) evSel.delete(x.id); else evSel.add(x.id); }); renderEvrak(); });
+      h.appendChild(gb); list.appendChild(h);
+    }
     const row = document.createElement('div'); row.className = 'ev-row';
     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = evSel.has(d.id);
     cb.addEventListener('change', () => { if(cb.checked) evSel.add(d.id); else evSel.delete(d.id); updEvFoot(); });
     const m = document.createElement('div'); m.className = 'm';
-    m.innerHTML = '<b>' + esc(d.kategori || 'Belge') + '</b><small>' + (d.blob ? '' : '☁️ ') + esc(d.name || '') + ' · ' + fmtSize(d.size) + '</small>';
+    m.innerHTML = '<b>' + (d.blob ? '' : '☁️ ') + esc(d.name || 'Belge') + '</b><small>' + fmtSize(d.size) + '</small>';
     const open = document.createElement('button'); open.type = 'button'; open.textContent = 'Aç'; open.addEventListener('click', () => openDoc(d.id));
     const sh = document.createElement('button'); sh.type = 'button'; sh.textContent = '↗'; sh.setAttribute('aria-label', 'Paylaş'); sh.addEventListener('click', () => shareEvrak([d.id]));
     row.appendChild(cb); row.appendChild(m); row.appendChild(open); row.appendChild(sh); list.appendChild(row);
@@ -2626,41 +2644,63 @@ async function renderEvrak(){
 }
 function updEvFoot(shown){
   const n = evSel.size;
-  document.getElementById('evShare').textContent = '↗ Seçilenleri paylaş' + (n ? ' (' + n + ')' : '');
+  document.getElementById('evShare').textContent = '↗ Paylaş' + (n ? ' (' + n + ')' : '');
 }
 function openEvrak(){
   evSel.clear(); evCache.clear(); evCat = 'all';
-  fillEvCat(lsGet('tt_evlast', ''));
+  docsOf(evrakRec() ? evrakRec().id : '').then(ds => { evUsedCats = []; ds.forEach(d => { const c = d.kategori || 'Diğer'; if(evUsedCats.indexOf(c) < 0) evUsedCats.push(c); }); fillEvCat(lsGet('tt_evlast', '')); }).catch(() => fillEvCat(lsGet('tt_evlast', '')));
   renderEvrak();
   document.getElementById('evrakBox').classList.add('open');
 }
 function closeEvrak(){ document.getElementById('evrakBox').classList.remove('open'); evCache.clear(); }
 document.getElementById('evrakBtn').addEventListener('click', openEvrak);
-const EV_DEF = ['Taahhüt Sözleşmesi', 'Diğer'];
-function evCats(){ const c = lsGet('tt_evcats', null); return (Array.isArray(c) && c.length) ? c : EV_DEF.slice(); }
+const LEGACY_CATS = ['İmza Sirküleri','Vergi Levhası','Kimlik','Sözleşme','Diğer'];
+function trSort(a, b){ return String(a).localeCompare(String(b), 'tr'); }
+function evCats(){
+  let c = lsGet('tt_evcats', null);
+  if(!Array.isArray(c)) c = (evUsedCats ? evUsedCats.filter(x => LEGACY_CATS.indexOf(x) < 0) : []);
+  return c.slice().sort(trSort);
+}
+let evUsedCats = null;
+function evAddCat(nm){ const c = lsGet('tt_evcats', null) || evCats(); if(c.indexOf(nm) < 0) c.push(nm); lsSet('tt_evcats', c); }
 function fillEvCat(want){
   const cs = document.getElementById('evCat'), list = evCats();
-  cs.innerHTML = list.map(c => '<option>' + esc(c) + '</option>').join('') + '<option value="__new">➕ Yeni tür ekle…</option>';
-  cs.value = list.indexOf(want) >= 0 ? want : list[0];
+  cs.innerHTML = (list.length ? '' : '<option value="">— Tür seç —</option>') + list.map(c => '<option>' + esc(c) + '</option>').join('') + '<option value="__new">➕ Yeni tür ekle…</option>';
+  cs.value = list.indexOf(want) >= 0 ? want : (list[0] || '');
 }
 document.getElementById('evCat').addEventListener('change', function(){
   if(this.value === '__new'){
-    const nm = (prompt('Yeni belge türü (ör. Taahhüt Sözleşmesi Eylül 2026)') || '').trim().slice(0, 40);
+    const nm = (prompt('Yeni belge türü adını yaz (ör. Taahhüt 24 ay)') || '').trim().slice(0, 40);
     if(!nm){ fillEvCat(lsGet('tt_evlast', '')); return; }
-    const list = evCats(); if(list.indexOf(nm) < 0) list.push(nm);
-    lsSet('tt_evcats', list); lsSet('tt_evlast', nm); fillEvCat(nm);
+    evAddCat(nm); lsSet('tt_evlast', nm); fillEvCat(nm);
   }else lsSet('tt_evlast', this.value);
 });
 function evPick(id){
   if(!evRecId){ toast('Evrak kaydı bulunamadı'); return; }
   const cat = document.getElementById('evCat').value;
-  if(!cat || cat === '__new'){ toast('Önce belge türünü seç'); return; }
+  if(!cat || cat === '__new'){ toast('Önce belge türünü seç ya da ➕ ile yeni tür ekle'); return; }
   lsSet('tt_evlast', cat);
   pendingDoc = {recId: evRecId, cat: cat};
   document.getElementById(id).click();
 }
 document.getElementById('evCam').addEventListener('click', () => evPick('docCam'));
 document.getElementById('evFile').addEventListener('click', () => evPick('docFile'));
+document.getElementById('evMove').addEventListener('click', async function(){
+  const ids = Array.from(evSel);
+  if(!ids.length){ toast('Önce türünü değiştireceğin belgeleri işaretle'); return; }
+  const mevcut = evCats();
+  const nm = (prompt(ids.length + ' belgenin yeni türü' + (mevcut.length ? '\nMevcut türler: ' + mevcut.join(', ') : '') + '\n\nTür adını yaz:') || '').trim().slice(0, 40);
+  if(!nm) return;
+  let n = 0;
+  for(const id of ids){
+    try{ const d = await getDoc(id); if(!d) continue; d.kategori = nm; await putDoc(d); n++; }catch(e){}
+  }
+  evAddCat(nm); lsSet('tt_evlast', nm); fillEvCat(nm); evSel.clear(); evCat = 'all';
+  try{ await loadDocCounts(); }catch(e){}
+  await renderEvrak(); fillEvCat(nm);
+  toast(n + ' belge "' + nm + '" türüne taşındı');
+  try{ if(window.syncSoon) syncSoon(); }catch(e){}
+});
 document.getElementById('evShare').addEventListener('click', () => shareEvrak(Array.from(evSel)));
 document.getElementById('evAll').addEventListener('click', async function(){
   let docs = []; try{ docs = await docsOf(evRecId); }catch(e){}
@@ -2906,7 +2946,11 @@ async function pushAll(){
       await putFile('r/' + id + '.json', u8b64(JSON.stringify(o)));
     } else {
       const d = await getDoc(id).catch(() => null);
-      if(d && !d.blob){ delete dirty[key]; lsSet('tt_dirty_v1', dirty); continue; }   /* sadece bulutta olan belge: gönderilecek bir şey yok */
+      if(d && !d.blob){   /* sadece bulutta olan belge: dosya zaten bulutta, yalnızca bilgi (tür vb.) gönderilir */
+        const meta0 = Object.assign({}, d); delete meta0.blob; delete meta0.cloud;
+        await putFile('d/' + id + '.json', u8b64(JSON.stringify({meta: meta0, updatedAt: d.updatedAt || 1, deleted:false})));
+        delete dirty[key]; lsSet('tt_dirty_v1', dirty); n++; continue;
+      }
       if(d){
         if(d.size > 20 * 1024 * 1024){ skipped++; delete dirty[key]; lsSet('tt_dirty_v1', dirty); continue; }
         const meta = Object.assign({}, d); delete meta.blob;
