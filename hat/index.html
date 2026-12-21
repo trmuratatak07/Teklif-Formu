@@ -215,7 +215,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
   </details>
 
   <div id="msg" class="msg" role="status" aria-live="polite"></div>
-  <p class="ver">Hat Giriş · sürüm 9</p>
+  <p class="ver">Hat Giriş · sürüm 10</p>
 </main>
 
 <div class="bar"><div>
@@ -771,10 +771,14 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
   }
   async function shareBytes(bytes, name, type){
     var file = null;
-    try { file = new File([bytes], name, { type: type }); } catch(e){}
+    try { var copy = new Uint8Array(bytes.length); copy.set(bytes); file = new File([copy], name, { type: type, lastModified: Date.now() }); } catch(e){}
+    if (file && !file.size){ say('Dosya boş oluştu, paylaşılmadı. Lütfen tekrar dene.', 'bad'); return; }
     if (file && navigator.canShare && navigator.canShare({ files: [file] })){
-      try { await navigator.share({ files: [file], title: name }); pending = false; say('Paylaşım açıldı: ' + name, 'ok'); return; }
-      catch(e){ if (e && e.name === 'AbortError'){ say('Paylaşım iptal edildi.', 'warn'); return; } }
+      try { await navigator.share({ files: [file] }); pending = false; say('Paylaşım açıldı: ' + name + ' (' + Math.round(file.size/1024) + ' KB)', 'ok'); return; }
+      catch(e){
+        if (e && e.name === 'AbortError'){ say('Paylaşım iptal edildi.', 'warn'); return; }
+        say('Paylaşım açılamadı (' + ((e && e.name) || 'hata') + '), dosya indiriliyor.', 'warn');
+      }
     }
     download(bytes, name, type);
   }
