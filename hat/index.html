@@ -215,7 +215,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
   </details>
 
   <div id="msg" class="msg" role="status" aria-live="polite"></div>
-  <p class="ver">Hat Giriş · sürüm 10</p>
+  <p class="ver">Hat Giriş · sürüm 11</p>
 </main>
 
 <div class="bar"><div>
@@ -752,12 +752,15 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
       }
     }
     /* Yazıcı payı: her sayfa seçilen orana (%100/95/90) küçültülüp ortalanır, kenarlar yazdırırken kesilmez */
-    var fin = await lib.PDFDocument.create(), emb = await fin.embedPages(out.getPages()), SC = padVal() / 100;
-    emb.forEach(function(e){
-      var pg = fin.addPage([e.width, e.height]);
-      pg.drawPage(e, { x: e.width * (1 - SC) / 2, y: e.height * (1 - SC) / 2, xScale: SC, yScale: SC });
-    });
-    return await fin.save();
+    var SC = padVal() / 100;
+    if (SC < 0.999){
+      out.getPages().forEach(function(pg){
+        var w = pg.getWidth(), h = pg.getHeight();
+        pg.scaleContent(SC, SC);
+        pg.translateContent(w * (1 - SC) / 2, h * (1 - SC) / 2);
+      });
+    }
+    return await out.save();
   }
   var TR = { 'İ':'I','I':'I','Ş':'S','Ğ':'G','Ç':'C','Ö':'O','Ü':'U','ı':'i','ş':'s','ğ':'g','ç':'c','ö':'o','ü':'u' };
   function safe(s){ return String(s||'').replace(/[İIŞĞÇÖÜışğçöü]/g, function(c){ return TR[c]; }).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40); }
