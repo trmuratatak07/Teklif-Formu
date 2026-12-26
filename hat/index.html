@@ -22,15 +22,13 @@
   --warn:#f0a35e; --warn-soft:#3a2a17; --bad:#ff8a80; --bad-soft:#401d1b; --ok:#6fd49b; color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.45;
-  padding-block:16px 150px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  padding-block:16px 110px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 main{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 h1{font-size:22px;margin:0;letter-spacing:-.01em}
 .sub{color:var(--muted);margin:2px 0 0;font-size:13px}
 section,details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
 details>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
 details>summary::-webkit-details-marker{display:none}
-details>summary::after{content:"▾";margin-left:auto;color:var(--muted);font-weight:400}
-details[open]>summary::after{content:"▴"}
 details[open]>summary{margin-bottom:12px}
 h2{font-size:12px;margin:0;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500;color:var(--muted);min-width:0}
@@ -89,15 +87,21 @@ tr>*:last-child{border-right:0}
 .bar button{flex:1}
 .confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--bad)}
 .scan{display:flex;flex-direction:column;gap:8px}
+.live{position:fixed;inset:0;z-index:3000;background:#000;display:none;flex-direction:column;color:#fff}
+.live.on{display:flex}
+.live video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
+.live .lt{position:absolute;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:linear-gradient(#000a,#0000);font-size:15px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.live .aim{position:absolute;left:8%;right:8%;top:32%;height:22%;border:2px solid #fff9;border-radius:12px;pointer-events:none;transition:border-color .15s,background .15s}
+.live.hit .aim{border-color:#3ddc84;background:#3ddc8433}
+.live.dup .aim{border-color:#ffb020;background:#ffb02033}
+.live .lb{position:absolute;bottom:0;left:0;right:0;padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(#0000,#000c);display:flex;flex-direction:column;gap:8px}
+.live .lm{font-size:14px;min-height:20px}
+.live .lbtn{display:flex;gap:8px}
+.live .lbtn button{flex:1;min-height:46px;font-size:15px}
+
 .modenote{font-size:13px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:8px;padding:8px 10px}
 body[data-mode="xls"] .pdfonly{display:none!important}
 body[data-mode="pdf"] .xlsonly{display:none!important}
-.ars{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
-.ars:first-child{border-top:0}
-.ars .tx{flex:1;min-width:0}
-.ars .t1{font-weight:600;overflow-wrap:anywhere}
-.ars .t2{font-size:12px;color:var(--muted)}
-.ars button{padding:8px 12px}
 .ver{text-align:center;font-size:11.5px;color:var(--muted);margin:4px 0 0}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
@@ -111,33 +115,15 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     <p class="sub">Numara ve SIM'i kameradan okut ya da yaz, düzelt. 10 hatta kadar 3 sayfalı PDF form, 10 ve üzeri için Excel indir. Girdiklerin otomatik kaydedilir.</p>
   </header>
 
-  <details id="aktifSec">
-    <summary>Açık firma</summary>
-    <div class="modenote" id="aktifBilgi"></div>
-    <button id="yeniFirma" class="primary" type="button">Yeni firma başlat</button>
-    <p class="hint">Açık firma arşive kaydedilir ve form boşalır. Sabit bilgiler ve tarifeler kalır.</p>
-  </details>
-
-  <details id="arsivBox">
-    <summary>Firma arşivi <span class="cnt" id="arsivSay"></span></summary>
-    <input id="arsivAra" type="text" autocomplete="off" placeholder="Firma ara">
-    <div id="arsivList"></div>
-  </details>
-
-  <details>
-    <summary>Çıktı türü</summary>
+  <section>
+    <h2>Çıktı türü</h2>
     <div class="seg" id="modeSeg">
       <button type="button" data-m="auto">Otomatik</button>
       <button type="button" data-m="pdf">PDF Form</button>
       <button type="button" data-m="xls">Excel</button>
     </div>
     <div class="modenote" id="modeNote"></div>
-    <div class="pdfonly" style="display:flex;flex-direction:column;gap:8px">
-      <h2>PDF yazdırma payı</h2>
-      <div class="seg" id="padSeg"><button type="button" data-p="100">%100 (pay yok)</button><button type="button" data-p="95">%95</button><button type="button" data-p="90">%90</button></div>
-      <p class="hint">Yazdırınca kenar kesiliyorsa payı artır (%90). Önizleme seçilen payı gösterir.</p>
-    </div>
-  </details>
+  </section>
 
   <details id="sabitBox">
     <summary>Sabit bilgiler <span class="cnt" id="sabitDurum"></span></summary>
@@ -151,8 +137,8 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     <p class="hint">Bu bilgiler yalnızca bu telefonda saklanır, bir kez girmen yeterli. Kalıptaki {dk}, {sms}, {gb} yerine tarifenin değerleri gelir.</p>
   </details>
 
-  <details>
-    <summary>Tarifeler</summary>
+  <section>
+    <h2>Tarifeler</h2>
     <div class="chips" id="tarifeChips"></div>
     <p class="hint">Bir tarifeye dokunursan yeni eklenen ve okunan hatlar o tarife ile gelir (çerçeveli olan).</p>
     <div class="row3">
@@ -164,7 +150,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
       <button id="tarifeEkle" type="button">Tarife ekle</button>
       <button id="tarifeHepsi" type="button" class="ghost">Seçili tarifeyi tüm hatlara uygula</button>
     </div>
-  </details>
+  </section>
 
   <section class="pdfonly" id="formSec">
     <h2>Formlar (her form bir firma)</h2>
@@ -186,7 +172,9 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
       <h2>Hatlar</h2><span class="cnt" id="hatSay"></span>
     </div>
     <div class="scan">
-      <div class="row2"><button id="scanCam" type="button" class="primary">📷 Kameradan oku</button><button id="scanGal" type="button">Galeriden seç</button></div>
+      <button id="liveBtn" type="button" class="primary">⚡ Canlı SIM tara (hızlı)</button>
+      <div class="row2"><button id="scanCam" type="button">📷 Kameradan oku</button><button id="scanGal" type="button">Galeriden seç</button></div>
+      <p class="hint"><b>Hızlı yol:</b> numaraları aşağıdan yapıştır, sonra “Canlı SIM tara”ya basıp SIM barkodlarını sırayla göster; her okumada bip sesi gelir ve SIM sıradaki boş satıra yazılır. Diğer yöntemler de duruyor.</p>
       <p class="hint">Hat numaralarının ve/veya SIM kartların (899028603…) fotoğrafını çek. Okunanlar listeye eklenir. Yanlış okunanı aşağıda düzeltebilirsin. İlk okumada okuma dosyası indirildiği için internet gerekir.</p>
       <input id="scanFileCam" type="file" accept="image/*" capture="environment" hidden>
       <input id="scanFileGal" type="file" accept="image/*" multiple hidden>
@@ -194,7 +182,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     </div>
     <div id="lines"></div>
     <button id="hatEkle" type="button">Hat ekle</button>
-    <details id="yapistirBox" style="padding:10px 12px">
+    <details id="yapistirBox" open style="padding:10px 12px">
       <summary>Numaraları yapıştır</summary>
       <p class="hint">Numaraları alt alta yapıştır. Her satırda numara, SIM (20 hane) ya da tarife (2400DK 250SMS 20GB) olabilir, hepsi ayıklanır.</p>
       <textarea id="yapistir" rows="5" placeholder="532 111 22 33&#10;532 111 22 34&#10;..."></textarea>
@@ -203,31 +191,36 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     <div id="warns" class="warns" role="status" aria-live="polite"></div>
   </section>
 
-  <details class="pdfonly">
-    <summary>PDF önizleme</summary>
+  <section class="pdfonly">
+    <h2>PDF önizleme</h2>
     <p class="hint">İndirilecek PDF'in 3 sayfası. 3. sayfa (imza ve tarih) olduğu gibi, yazısız eklenir.</p>
     <div class="pvwrap"><canvas id="pv0" aria-label="Form sayfa 1 önizleme"></canvas><canvas id="pv1" aria-label="Form sayfa 2 önizleme"></canvas><canvas id="pv2" aria-label="Form sayfa 3 önizleme"></canvas></div>
-  </details>
+  </section>
 
-  <details class="xlsonly">
-    <summary id="xlsTitle">Excel önizleme</summary>
+  <section class="xlsonly">
+    <h2 id="xlsTitle">Excel önizleme</h2>
     <div class="tablewrap" tabindex="0"><table id="prev"></table></div>
-  </details>
+  </section>
 
   <div id="msg" class="msg" role="status" aria-live="polite"></div>
-  <p class="ver">Hat Giriş · sürüm 11</p>
+  <div class="live" id="live" role="dialog" aria-label="Canlı SIM tarama">
+  <video id="liveVid" playsinline muted autoplay></video>
+  <div class="lt"><span id="liveCnt">0 SIM okundu</span><span id="liveSub"></span></div>
+  <div class="aim"></div>
+  <div class="lb"><div class="lm" id="liveMsg">SIM barkodunu çerçeveye getir.</div>
+    <div class="lbtn"><button id="liveTorch" type="button" class="ghost" hidden>🔦 Fener</button><button id="liveDone" type="button" class="primary">Bitti</button></div></div>
+</div>
+<p class="ver">Hat Giriş · sürüm 6</p>
 </main>
 
 <div class="bar"><div>
   <span class="pdfonly" style="display:contents">
     <button id="indir1" class="primary" type="button">Bu formu PDF indir</button>
     <button id="indirHepsi" type="button" hidden>Tüm formlar</button>
-    <button id="paylas1" type="button">Paylaş</button>
   </span>
   <span class="xlsonly" style="display:contents">
     <button id="kopyala" type="button">Kopyala</button>
     <button id="xlsIndir" class="primary" type="button">Excel indir</button>
-    <button id="xlsPaylas" type="button">Paylaş</button>
   </span>
 </div></div>
 
@@ -244,7 +237,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
   var st = { bayi:'6000013', satici:'MURAT ATAK', tckn:'',
     kalip:'İŞİME GÖRE PLUS {dk}DK {sms}SMS {gb}GB ÖZEL SÖZLEŞME',
     kalipX:'İŞİME GÖRE PLUS {dk}DK {sms}SMS {gb}GB TARİFESİ ÖZEL SÖZLEŞMELİ',
-    tarifeler:['2400|250|20'], defT:'2400|250|20', mode:'auto', forms:[], cur:0, pad:95, arsiv:[] };
+    tarifeler:['2400|250|20'], defT:'2400|250|20', mode:'auto', forms:[], cur:0 };
   try { var raw = localStorage.getItem(KEY); if (raw){ var p = JSON.parse(raw); if (p && Array.isArray(p.forms)) st = Object.assign(st, p); } } catch(e){}
   function DEF_T(){ return (st.defT && st.tarifeler.indexOf(st.defT) >= 0) ? st.defT : (st.tarifeler[0] || '2400|250|20'); }
   function newForm(){ return { firma:'', vd:'', vno:'', lines:[{ tel:'', icc:'', t: DEF_T() }] }; }
@@ -271,7 +264,6 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     return n.slice(0,10).reduce(function(a,b){ return a+b; },0) % 10 === n[10];
   }
   function cur(){ return st.forms[st.cur]; }
-  function padVal(){ var p = +st.pad; return (p === 100 || p === 95 || p === 90) ? p : 95; }
   function isUsed(l){ return !!(digits(l.tel) || digits(l.icc)); }
   function usedAll(f){ return f.lines.filter(isUsed); }
   function usedLines(f){ return usedAll(f).slice(0, 10); }
@@ -288,7 +280,6 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     document.body.setAttribute('data-mode', m);
     Array.prototype.forEach.call($('modeSeg').children, function(b){ b.className = b.getAttribute('data-m') === st.mode ? 'on' : ''; });
     var note = m === 'pdf' ? 'PDF Form seçili (en fazla 10 hat, 3 sayfa)' : m === 'xls' ? 'Excel seçili (tüm hatlar Excel’e yazılır)' : n + ' hat var: ilk 10 hat PDF forma, kalan ' + (n - 10) + ' hat Excel’e yazılır';
-    Array.prototype.forEach.call($('padSeg').children, function(b){ b.className = (+b.getAttribute('data-p')) === padVal() ? 'on' : ''; });
     $('modeNote').textContent = note + (st.mode === 'auto' && m !== 'mix' ? ' · otomatik' : '');
     $('indir1').textContent = m === 'mix' ? 'PDF indir (ilk 10 hat)' : 'Bu formu PDF indir';
     $('xlsIndir').textContent = m === 'mix' ? 'Excel indir (' + (n - 10) + ' hat)' : 'Excel indir';
@@ -298,10 +289,6 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
   }
   Array.prototype.forEach.call($('modeSeg').children, function(b){
     b.addEventListener('click', function(){ st.mode = this.getAttribute('data-m'); save(); applyMode(); updateWarns(); refreshPreview(); });
-  });
-
-  Array.prototype.forEach.call($('padSeg').children, function(b){
-    b.addEventListener('click', function(){ st.pad = +this.getAttribute('data-p'); save(); applyMode(); refreshPreview(); });
   });
 
   /* ---------- çizim ---------- */
@@ -357,15 +344,12 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     pvTimer = setTimeout(function(){
       if (effMode() === 'xls') return;
       for (var pi = 0; pi < 3; pi++){
-        var cv = $('pv' + pi), s = 1.6, W = Math.round(PW * s), H = Math.round(PH * s), SC = padVal() / 100;
-        var tc = document.createElement('canvas'); tc.width = W; tc.height = H;
-        var ctx = tc.getContext('2d');
-        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-        if (bgImgs[pi] && bgImgs[pi].complete && bgImgs[pi].naturalWidth) ctx.drawImage(bgImgs[pi], 0, 0, W, H);
+        var cv = $('pv' + pi), s = 1.6;
+        cv.width = Math.round(PW * s); cv.height = Math.round(PH * s);
+        var ctx = cv.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+        if (bgImgs[pi] && bgImgs[pi].complete && bgImgs[pi].naturalWidth) ctx.drawImage(bgImgs[pi], 0, 0, cv.width, cv.height);
         ctx.save(); ctx.scale(s, s); drawForm(ctx, cur(), pi); ctx.restore();
-        cv.width = W; cv.height = H;
-        var c2 = cv.getContext('2d'); c2.fillStyle = '#fff'; c2.fillRect(0, 0, W, H);
-        c2.drawImage(tc, W * (1 - SC) / 2, H * (1 - SC) / 2, W * SC, H * SC);
       }
     }, 150);
   }
@@ -428,7 +412,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
       if (!f.firma.trim()) w.push('Firma adı boş.');
       if (trUp(f.firma).length > 21) w.push('Firma adı 21 karakteri aşıyor, formda kesilir.');
       if (trUp(f.vd).length > 21) w.push('Vergi dairesi 21 karakteri aşıyor, formda kesilir.');
-      var vn = digits(f.vno); if (!vn) w.push('Vergi numarası boş.'); else if (vn.length !== 10) w.push('Vergi numarası 10 haneli olmalı.');
+      var vn = digits(f.vno); if (!vn) w.push('Vergi numarası boş.'); else if (vn.length !== 10 && vn.length !== 11) w.push('Vergi numarası 10 haneli olmalı (şahıs firmasında TCKN 11 hane).');
       if (n > 10 && m === 'pdf') w.push('PDF formda en fazla 10 hat olur, fazlası yazdırılmaz. Otomatik ya da Excel seçeneğine geç.');
       if (!digits(st.bayi) || !st.satici.trim() || digits(st.tckn).length !== 11) w.push('Sabit bilgiler eksik (bayi kodu, satış yetkilisi adı, TCKN).');
       $('cFirma').textContent = trUp(f.firma).length + ' / 21 karakter'; $('cFirma').className = 'cnt' + (trUp(f.firma).length > 21 ? ' over' : '');
@@ -438,7 +422,6 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     w.slice(0, 12).forEach(function(x){ box.appendChild(el('div', '', x)); });
     if (w.length > 12) box.appendChild(el('div', '', '… ve ' + (w.length - 12) + ' uyarı daha'));
     $('hatSay').textContent = n + (m === 'pdf' ? ' / 10 hat' : m === 'mix' ? ' hat (10 PDF + ' + (n - 10) + ' Excel)' : ' hat');
-    $('aktifBilgi').textContent = (f.firma.trim() || 'Firma adı girilmemiş') + ' · ' + n + ' hat';
     var d = digits(st.tckn);
     $('sabitDurum').textContent = (!digits(st.bayi) || !st.satici.trim() || d.length !== 11) ? 'eksik' : (tcOk(d) ? '' : 'TCKN geçersiz görünüyor');
     return w;
@@ -535,7 +518,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
   }
   $('firma').addEventListener('input', function(){ var s = this.selectionStart, u = trUp(this.value); if (u !== this.value){ this.value = u; try { this.setSelectionRange(s, s); } catch(e){} } cur().firma = u; touch(); renderTabs(); });
   $('vd').addEventListener('input', function(){ var s = this.selectionStart, u = trUp(this.value); if (u !== this.value){ this.value = u; try { this.setSelectionRange(s, s); } catch(e){} } cur().vd = u; touch(); });
-  $('vno').addEventListener('input', function(){ var v = digits(this.value).slice(0, 10); this.value = v; cur().vno = v; touch(); });
+  $('vno').addEventListener('input', function(){ var v = digits(this.value).slice(0, 11); this.value = v; cur().vno = v; touch(); });
 
   /* ---------- hatlar ---------- */
   function simInputs(){ return $('lines').querySelectorAll('.simwrap input'); }
@@ -728,7 +711,101 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
   $('scanCam').addEventListener('click', function(){ $('scanFileCam').click(); });
   $('scanGal').addEventListener('click', function(){ $('scanFileGal').click(); });
   ['scanFileCam', 'scanFileGal'].forEach(function(id){ $(id).addEventListener('change', function(){ var fl = Array.prototype.slice.call(this.files || []), self = this; runScan(fl).then(function(){ self.value = ''; }); }); });
-  window.__test = { parseLine: parseLine, applyItems: applyItems, st: function(){ return st; }, xlsRows: xlsRows, buildPdf: function(){ return buildPdf(st.forms); } };
+
+  /* ---------- canlı SIM tarama (barkod, sürekli) ---------- */
+  var live = { on:false, stream:null, det:null, zx:null, timer:0, n:0, last:'', lastT:0, torch:false, ac:null };
+  function liveBeep(ok){
+    try {
+      live.ac = live.ac || new (window.AudioContext || window.webkitAudioContext)();
+      var o = live.ac.createOscillator(), g = live.ac.createGain(); o.connect(g); g.connect(live.ac.destination);
+      o.frequency.value = ok ? 1500 : 500; g.gain.value = 0.15; o.start(); o.stop(live.ac.currentTime + (ok ? 0.09 : 0.25));
+    } catch(e){}
+    try { if (navigator.vibrate) navigator.vibrate(ok ? 60 : [60, 60, 60]); } catch(e){}
+  }
+  function liveMsg(t){ $('liveMsg').textContent = t; }
+  function liveSay(code){
+    var d = String(code || '').replace(/\D/g, ''), m = d.match(/899028603\d{11}/);
+    var now = Date.now();
+    if (!m){
+      if (d.length >= 8 && (d !== live.last || now - live.lastT > 3000)){ live.last = d; live.lastT = now; liveMsg('SIM barkodu değil: ' + d.slice(0, 22)); }
+      return;
+    }
+    var icc = simSon(m[0]);
+    if (icc === live.last && now - live.lastT < 2500){ live.lastT = now; return; }
+    live.last = icc; live.lastT = now;
+    var r = applyItems([{ tel:'', icc: icc }]);
+    var box = $('live');
+    if (r.tekrar && !r.yeni && !r.guncel){
+      liveBeep(false); liveMsg('Bu SIM zaten listede: …' + icc.slice(-6));
+      box.classList.add('dup'); setTimeout(function(){ box.classList.remove('dup'); }, 600);
+    } else {
+      live.n++; $('liveCnt').textContent = live.n + ' SIM okundu';
+      liveBeep(true);
+      var f = cur(), eksikTel = f.lines.filter(function(l){ return simSon(l.icc) && !digits(l.tel); }).length;
+      liveMsg('✓ …' + icc.slice(-6) + (r.guncel ? ' → numarayla eşleşti' : ' → yeni satır') + (eksikTel ? ' · numarası boş: ' + eksikTel : ''));
+      box.classList.add('hit'); setTimeout(function(){ box.classList.remove('hit'); }, 500);
+    }
+  }
+  async function liveStart(){
+    if (live.on) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ smsg('Bu tarayıcı canlı kamerayı desteklemiyor. “Kameradan oku” düğmesini kullan.', 'bad'); return; }
+    try {
+      live.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    } catch(e){ smsg('Kamera açılamadı. Tarayıcıda kamera iznini ver ya da “Kameradan oku”yu kullan.', 'bad'); return; }
+    live.on = true; live.n = 0; live.last = ''; $('liveCnt').textContent = '0 SIM okundu';
+    var v = $('liveVid'); v.srcObject = live.stream; try { await v.play(); } catch(e){}
+    $('live').classList.add('on'); document.body.style.overflow = 'hidden';
+    liveMsg('SIM barkodunu çerçeveye getir.');
+    var tr = live.stream.getVideoTracks()[0], cap = (tr && tr.getCapabilities && tr.getCapabilities()) || {};
+    $('liveTorch').hidden = !cap.torch; live.torch = false;
+    try { if (cap.focusMode && cap.focusMode.indexOf('continuous') >= 0) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch(e){}
+    if ('BarcodeDetector' in window){
+      try {
+        var fm = await BarcodeDetector.getSupportedFormats();
+        var want = ['code_128', 'code_39', 'ean_13', 'itf', 'codabar', 'qr_code', 'data_matrix', 'code_93', 'upc_a'].filter(function(x){ return fm.indexOf(x) >= 0; });
+        live.det = new BarcodeDetector(want.length ? { formats: want } : undefined);
+      } catch(e){ live.det = null; }
+    }
+    if (live.det){
+      var busy = false;
+      live.timer = setInterval(async function(){
+        if (busy || !live.on || v.readyState < 2) return; busy = true;
+        try { var res = await live.det.detect(v); res.forEach(function(b){ liveSay(b.rawValue); }); } catch(e){}
+        busy = false;
+      }, 120);
+    } else if (window.ZXing){
+      try {
+        var hints = new Map(); hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+        var cv = document.createElement('canvas'), ctx = cv.getContext('2d', { willReadFrequently: true });
+        var rd = new ZXing.MultiFormatReader(); rd.setHints(hints); live.zx = rd; var busy2 = false;
+        live.timer = setInterval(function(){
+          if (busy2 || !live.on || v.readyState < 2 || !v.videoWidth) return; busy2 = true;
+          try {
+            var w = v.videoWidth, h = v.videoHeight; cv.width = w; cv.height = h; ctx.drawImage(v, 0, 0, w, h);
+            var src = new ZXing.HTMLCanvasElementLuminanceSource(cv), bmp = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(src));
+            liveSay(rd.decode(bmp).getText());
+          } catch(e){}
+          busy2 = false;
+        }, 200);
+      } catch(e){ liveMsg('Okuyucu başlatılamadı.'); }
+    } else { liveMsg('Barkod okuyucu yüklenemedi (internet?).'); }
+  }
+  function liveStop(){
+    if (!live.on) return; live.on = false; clearInterval(live.timer);
+    if (live.stream) live.stream.getTracks().forEach(function(t){ t.stop(); }); live.stream = null; live.det = null; live.zx = null;
+    $('liveVid').srcObject = null; $('live').classList.remove('on'); document.body.style.overflow = '';
+    try { applyMode(); } catch(e){}
+    var f = cur(), noTel = f.lines.filter(function(l){ return simSon(l.icc) && !digits(l.tel); }).length, noSim = f.lines.filter(function(l){ return digits(l.tel) && simSon(l.icc).length < 11; }).length;
+    smsg(live.n + ' SIM okundu.' + (noTel ? ' Numarası boş ' + noTel + ' satır var, numaraları yapıştır ya da yaz.' : '') + (noSim ? ' SIM’i eksik ' + noSim + ' satır var.' : '') + ' Yanlış olanı aşağıdan düzeltebilirsin.', noTel || noSim ? 'warn' : 'ok');
+    var fr = $('lines'); try { fr.scrollIntoView({ block: 'start' }); } catch(e){}
+  }
+  $('liveBtn').addEventListener('click', liveStart);
+  $('liveDone').addEventListener('click', liveStop);
+  $('liveTorch').addEventListener('click', function(){
+    try { var tr = live.stream.getVideoTracks()[0]; live.torch = !live.torch; tr.applyConstraints({ advanced: [{ torch: live.torch }] }); } catch(e){}
+  });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) liveStop(); });
+  window.__test = { liveSay: liveSay, parseLine: parseLine, applyItems: applyItems, st: function(){ return st; }, xlsRows: xlsRows, buildPdf: function(){ return buildPdf(st.forms); } };
 
   /* ---------- PDF ---------- */
   function b64ToBytes(b64){ var bin = atob(b64), n = bin.length, u = new Uint8Array(n); for (var i = 0; i < n; i++) u[i] = bin.charCodeAt(i); return u; }
@@ -751,15 +828,6 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
         pages[pi].drawImage(png, { x: 0, y: 0, width: pages[pi].getWidth(), height: pages[pi].getHeight() });
       }
     }
-    /* Yazıcı payı: her sayfa seçilen orana (%100/95/90) küçültülüp ortalanır, kenarlar yazdırırken kesilmez */
-    var SC = padVal() / 100;
-    if (SC < 0.999){
-      out.getPages().forEach(function(pg){
-        var w = pg.getWidth(), h = pg.getHeight();
-        pg.scaleContent(SC, SC);
-        pg.translateContent(w * (1 - SC) / 2, h * (1 - SC) / 2);
-      });
-    }
     return await out.save();
   }
   var TR = { 'İ':'I','I':'I','Ş':'S','Ğ':'G','Ç':'C','Ö':'O','Ü':'U','ı':'i','ş':'s','ğ':'g','ç':'c','ö':'o','ü':'u' };
@@ -772,32 +840,18 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     var a2 = a.cloneNode(true); a2.style.display = 'none'; document.body.appendChild(a2); a2.click(); a2.remove();
     setTimeout(function(){ try { URL.revokeObjectURL(url); } catch(e){} }, 120000);
   }
-  async function shareBytes(bytes, name, type){
-    var file = null;
-    try { var copy = new Uint8Array(bytes.length); copy.set(bytes); file = new File([copy], name, { type: type, lastModified: Date.now() }); } catch(e){}
-    if (file && !file.size){ say('Dosya boş oluştu, paylaşılmadı. Lütfen tekrar dene.', 'bad'); return; }
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })){
-      try { await navigator.share({ files: [file] }); pending = false; say('Paylaşım açıldı: ' + name + ' (' + Math.round(file.size/1024) + ' KB)', 'ok'); return; }
-      catch(e){
-        if (e && e.name === 'AbortError'){ say('Paylaşım iptal edildi.', 'warn'); return; }
-        say('Paylaşım açılamadı (' + ((e && e.name) || 'hata') + '), dosya indiriliyor.', 'warn');
-      }
-    }
-    download(bytes, name, type);
-  }
-  async function exportPdf(forms, name, btn, share){
+  async function exportPdf(forms, name, btn){
     var warn = 0; forms.forEach(function(f){ if (!f.firma.trim() || !usedAll(f).length) warn++; });
     if (warn){ say('Firma adı ya da hattı boş bir form var. Önce onu tamamla.', 'bad'); return; }
     var over = effMode() === 'pdf' && forms.some(function(f){ return usedAll(f).length > 10; });
     if (over && !confirm('Bir formda 10’dan fazla hat var, ilk 10’u yazdırılır. Yine de PDF indirilsin mi? (Hepsi için Excel’i seç.)')) return;
     btn.disabled = true; say('PDF hazırlanıyor…', '');
-    try { var bytes = await buildPdf(forms); pending = false; if (share) await shareBytes(bytes, name, 'application/pdf'); else download(bytes, name, 'application/pdf'); }
+    try { var bytes = await buildPdf(forms); pending = false; download(bytes, name, 'application/pdf'); }
     catch(e){ say('PDF oluşturulamadı: ' + ((e && e.message) || 'bilinmeyen hata'), 'bad'); }
     finally { btn.disabled = false; }
   }
   $('indir1').addEventListener('click', function(){ exportPdf([cur()], 'HAT_ALIM_FORMU_' + (safe(cur().firma) || 'form') + '.pdf', this); });
   $('indirHepsi').addEventListener('click', function(){ exportPdf(st.forms, 'HAT_ALIM_FORMLARI_' + st.forms.length + '_form.pdf', this); });
-  $('paylas1').addEventListener('click', function(){ exportPdf([cur()], 'HAT_ALIM_FORMU_' + (safe(cur().firma) || 'form') + '.pdf', this, true); });
 
   /* ---------- Excel (dikey A4, sayfa genişliğine sığar, başlık her sayfada tekrar eder) ---------- */
   var CRC_T = (function(){ var t = new Uint32Array(256), c, n, k; for (n = 0; n < 256; n++){ c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -830,7 +884,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
       sd += '<row r="' + r + '" ht="16" customHeight="1">' + row.map(function(v, c){ return cell(r, c, v, c === 7 ? 3 : (c === 1 ? 4 : 2)); }).join('') + '</row>';
     });
     var last = rows.length + 1, NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
-    var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="' + NS + '"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:H' + last + '"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>' + cols + '</cols><sheetData>' + sd + '</sheetData><printOptions horizontalCentered="1"/><pageMargins left="0.55" right="0.55" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>';
+    var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="' + NS + '"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:H' + last + '"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>' + cols + '</cols><sheetData>' + sd + '</sheetData><printOptions horizontalCentered="1"/><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>';
     var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="' + NS + '"><fonts count="4"><font><sz val="8"/><name val="Arial"/></font><font><b/><sz val="8"/><name val="Arial"/></font><font><sz val="10"/><name val="Arial"/></font><font><sz val="7.5"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9D9D9"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="49" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf><xf numFmtId="49" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf><xf numFmtId="49" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
     var wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="' + NS + '" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sayfa1" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">Sayfa1!$1:$1</definedName></definedNames></workbook>';
     var RL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', PR = 'http://schemas.openxmlformats.org/package/2006/relationships';
@@ -844,14 +898,12 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     ]);
   }
   window.__buildXlsx = buildXlsx;
-  function xlsExport(share){
+  $('xlsIndir').addEventListener('click', function(){
     var rows = xlsRows(); if (!rows.length){ say('Önce hat ekle.', 'bad'); return; }
-    var name = 'HAT_ALIM_EK_' + rows.length + '_hat' + (effMode() === 'mix' ? '_kalan' : '') + '.xlsx', XT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-    try { var out = buildXlsx(rows); pending = false; if (share) shareBytes(out, name, XT); else download(out, name, XT); }
+    var name = 'HAT_ALIM_EK_' + rows.length + '_hat' + (effMode() === 'mix' ? '_kalan' : '') + '.xlsx';
+    try { var out = buildXlsx(rows); pending = false; download(out, name, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }
     catch(e){ say('Excel oluşturulamadı.', 'bad'); }
-  }
-  $('xlsIndir').addEventListener('click', function(){ xlsExport(false); });
-  $('xlsPaylas').addEventListener('click', function(){ xlsExport(true); });
+  });
   $('kopyala').addEventListener('click', async function(){
     var rows = xlsRows(); if (!rows.length){ say('Önce hat ekle.', 'bad'); return; }
     var tsv = [HEAD].concat(rows).map(function(r){ return r.join('\t'); }).join('\n');
@@ -867,59 +919,12 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     function done(){ confirming = false; box.remove(); }
     yes.addEventListener('click', function(){ done(); ok(); }); no.addEventListener('click', done);
   }
-  /* ---------- firma arşivi ---------- */
-  function formHas(f){ return !!(f.firma.trim() || digits(f.vno) || usedAll(f).length); }
-  function cleanCopy(f){ var c = JSON.parse(JSON.stringify(f)); c.lines.forEach(function(l){ delete l._n; delete l._e; }); return c; }
-  function archiveForm(f){
-    if (!formHas(f)) return false;
-    var c = cleanCopy(f), key = trUp(c.firma.trim());
-    if (!Array.isArray(st.arsiv)) st.arsiv = [];
-    if (key) st.arsiv = st.arsiv.filter(function(a){ return trUp(a.form.firma.trim()) !== key; });
-    st.arsiv.unshift({ id: Date.now() + '-' + Math.floor(Math.random() * 1000), ts: Date.now(), form: c });
-    st.arsiv = st.arsiv.slice(0, 100);
-    return true;
-  }
-  function tsText(ts){ try { return new Date(ts).toLocaleString('tr-TR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }); } catch(e){ return ''; } }
-  function renderArsiv(){
-    var list = $('arsivList'); list.innerHTML = '';
-    var all = Array.isArray(st.arsiv) ? st.arsiv : [], q = trUp($('arsivAra').value.trim());
-    $('arsivSay').textContent = all.length ? String(all.length) : '';
-    var shown = all.filter(function(a){ return !q || trUp(a.form.firma).indexOf(q) >= 0; });
-    if (!shown.length){ list.appendChild(el('p', 'hint', all.length ? 'Eşleşen firma yok.' : 'Arşiv boş. “Yeni firma başlat” dediğinde açık firma buraya kaydedilir.')); return; }
-    shown.forEach(function(a){
-      var row = el('div', 'ars'), tx = el('div', 'tx');
-      tx.appendChild(el('div', 't1', a.form.firma.trim() || '(adsız firma)'));
-      tx.appendChild(el('div', 't2', usedAll(a.form).length + ' hat · ' + tsText(a.ts)));
-      var open = el('button', 'primary', 'Aç'); open.type = 'button';
-      open.addEventListener('click', function(){
-        var copy = cleanCopy(a.form), f = cur();
-        if (!formHas(f)) st.forms[st.cur] = copy; else { st.forms.push(copy); st.cur = st.forms.length - 1; }
-        save(); loadForm(); say((copy.firma.trim() || 'Firma') + ' arşivden açıldı.', 'ok'); try { window.scrollTo(0, 0); } catch(e){}
-      });
-      var del = el('button', 'ghost', 'Sil'); del.type = 'button'; var armed = false;
-      del.addEventListener('click', function(){
-        if (!armed){ armed = true; del.textContent = 'Emin misin?'; setTimeout(function(){ armed = false; del.textContent = 'Sil'; }, 3000); return; }
-        st.arsiv = st.arsiv.filter(function(x){ return x.id !== a.id; }); save(); renderArsiv();
-      });
-      row.appendChild(tx); row.appendChild(open); row.appendChild(del); list.appendChild(row);
-    });
-  }
-  $('arsivAra').addEventListener('input', renderArsiv);
-  function resetCur(){ var f = cur(); f.firma = ''; f.vd = ''; f.vno = ''; f.lines = [{ tel:'', icc:'', t: DEF_T() }]; }
-  $('yeniFirma').addEventListener('click', function(){
-    var f = cur();
-    if (!formHas(f)){ say('Açık form zaten boş, yeni firmayı girebilirsin.', 'ok'); try { $('firma').focus(); } catch(e){} return; }
-    var ad = f.firma.trim() || 'Adsız firma';
-    archiveForm(f); resetCur(); save(); renderArsiv(); loadForm();
-    say(ad + ' arşive kaydedildi. Yeni firmayı girebilirsin.', 'ok'); try { window.scrollTo(0, 0); $('firma').focus(); } catch(e){}
-  });
-  $('formSifirla').addEventListener('click', function(){ askConfirm('Bu form arşive kaydedilip boşaltılsın mı? Sabit bilgiler kalır.', function(){
-    archiveForm(cur()); resetCur();
-    save(); renderArsiv(); loadForm(); say('Form arşive kaydedildi ve sıfırlandı.', 'ok'); try { window.scrollTo(0, 0); } catch(e){}
+  $('formSifirla').addEventListener('click', function(){ askConfirm('Bu formdaki firma ve hat bilgileri silinsin mi? Sabit bilgiler kalır.', function(){
+    var f = cur(); f.firma = ''; f.vd = ''; f.vno = ''; f.lines = [{ tel:'', icc:'', t: DEF_T() }];
+    save(); loadForm(); say('Form sıfırlandı, yeni firmayı girebilirsin.', 'ok'); try { window.scrollTo(0, 0); } catch(e){}
   }); });
-  $('hepsiSifirla').addEventListener('click', function(){ askConfirm('Tüm formlar arşive kaydedilip tek boş form kalsın mı? Sabit bilgiler kalır.', function(){
-    st.forms.forEach(function(f){ archiveForm(f); });
-    st.forms = [newForm()]; st.cur = 0; save(); renderArsiv(); loadForm(); say('Tüm formlar arşive kaydedildi.', 'ok'); try { window.scrollTo(0, 0); } catch(e){}
+  $('hepsiSifirla').addEventListener('click', function(){ askConfirm('Tüm formlar silinip tek boş form kalsın mı? Sabit bilgiler kalır.', function(){
+    st.forms = [newForm()]; st.cur = 0; save(); loadForm(); say('Tüm formlar sıfırlandı.', 'ok'); try { window.scrollTo(0, 0); } catch(e){}
   }); });
   function hasData(){ return st.forms.some(function(f){ return f.firma.trim() || f.vd.trim() || digits(f.vno) || f.lines.some(isUsed); }); }
   window.addEventListener('beforeunload', function(e){ if (pending && hasData()){ e.preventDefault(); e.returnValue = ''; return ''; } });
@@ -927,7 +932,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
   document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') keep(); });
   window.addEventListener('pagehide', keep);
 
-  renderChips(); renderArsiv(); loadForm(); pending = false;
+  renderChips(); loadForm(); pending = false;
   if (st.sy) setTimeout(function(){ try { window.scrollTo(0, st.sy); } catch(e){} }, 400);
 })();
 if ('serviceWorker' in navigator){ window.addEventListener('load', function(){ navigator.serviceWorker.register('service-worker.js').catch(function(){}); }); }
