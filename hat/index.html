@@ -30,6 +30,10 @@ section,details{background:var(--surface);border:1px solid var(--line);border-ra
 details>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
 details>summary::-webkit-details-marker{display:none}
 details[open]>summary{margin-bottom:12px}
+details>summary::after{content:"▾";color:var(--muted);font-size:14px;margin-left:auto}
+details[open]>summary::after{content:"▴"}
+details>summary h2{pointer-events:none}
+details:not([open]){gap:0}
 h2{font-size:12px;margin:0;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500;color:var(--muted);min-width:0}
 input,select,button,textarea{font:inherit;color:inherit}
@@ -115,15 +119,15 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     <p class="sub">Numara ve SIM'i kameradan okut ya da yaz, düzelt. 10 hatta kadar 3 sayfalı PDF form, 10 ve üzeri için Excel indir. Girdiklerin otomatik kaydedilir.</p>
   </header>
 
-  <section>
-    <h2>Çıktı türü</h2>
+  <details>
+    <summary><h2>Çıktı türü</h2></summary>
     <div class="seg" id="modeSeg">
       <button type="button" data-m="auto">Otomatik</button>
       <button type="button" data-m="pdf">PDF Form</button>
       <button type="button" data-m="xls">Excel</button>
     </div>
     <div class="modenote" id="modeNote"></div>
-  </section>
+  </details>
 
   <details id="sabitBox">
     <summary>Sabit bilgiler <span class="cnt" id="sabitDurum"></span></summary>
@@ -137,8 +141,8 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     <p class="hint">Bu bilgiler yalnızca bu telefonda saklanır, bir kez girmen yeterli. Kalıptaki {dk}, {sms}, {gb} yerine tarifenin değerleri gelir.</p>
   </details>
 
-  <section>
-    <h2>Tarifeler</h2>
+  <details>
+    <summary><h2>Tarifeler</h2></summary>
     <div class="chips" id="tarifeChips"></div>
     <p class="hint">Bir tarifeye dokunursan yeni eklenen ve okunan hatlar o tarife ile gelir (çerçeveli olan).</p>
     <div class="row3">
@@ -150,7 +154,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
       <button id="tarifeEkle" type="button">Tarife ekle</button>
       <button id="tarifeHepsi" type="button" class="ghost">Seçili tarifeyi tüm hatlara uygula</button>
     </div>
-  </section>
+  </details>
 
   <section class="pdfonly" id="formSec">
     <h2>Formlar (her form bir firma)</h2>
@@ -174,7 +178,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     <div class="scan">
       <button id="liveBtn" type="button" class="primary">⚡ Canlı SIM tara (hızlı)</button>
       <div class="row2"><button id="scanCam" type="button">📷 Kameradan oku</button><button id="scanGal" type="button">Galeriden seç</button></div>
-      <p class="hint"><b>Hızlı yol:</b> numaraları aşağıdan yapıştır, sonra “Canlı SIM tara”ya basıp SIM barkodlarını sırayla göster; her okumada bip sesi gelir ve SIM sıradaki boş satıra yazılır. Diğer yöntemler de duruyor.</p>
+      <p class="hint"><b>Hızlı yol:</b> numaraları “Numaraları yapıştır” bölümünü açıp yapıştır, sonra “Canlı SIM tara”ya basıp SIM barkodlarını sırayla göster; her okumada bip sesi gelir ve SIM sıradaki boş satıra yazılır. Diğer yöntemler de duruyor.</p>
       <p class="hint">Hat numaralarının ve/veya SIM kartların (899028603…) fotoğrafını çek. Okunanlar listeye eklenir. Yanlış okunanı aşağıda düzeltebilirsin. İlk okumada okuma dosyası indirildiği için internet gerekir.</p>
       <input id="scanFileCam" type="file" accept="image/*" capture="environment" hidden>
       <input id="scanFileGal" type="file" accept="image/*" multiple hidden>
@@ -182,7 +186,7 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     </div>
     <div id="lines"></div>
     <button id="hatEkle" type="button">Hat ekle</button>
-    <details id="yapistirBox" open style="padding:10px 12px">
+    <details id="yapistirBox" style="padding:10px 12px">
       <summary>Numaraları yapıştır</summary>
       <p class="hint">Numaraları alt alta yapıştır. Her satırda numara, SIM (20 hane) ya da tarife (2400DK 250SMS 20GB) olabilir, hepsi ayıklanır.</p>
       <textarea id="yapistir" rows="5" placeholder="532 111 22 33&#10;532 111 22 34&#10;..."></textarea>
@@ -191,16 +195,16 @@ body[data-mode="pdf"] .xlsonly{display:none!important}
     <div id="warns" class="warns" role="status" aria-live="polite"></div>
   </section>
 
-  <section class="pdfonly">
-    <h2>PDF önizleme</h2>
+  <details class="pdfonly">
+    <summary><h2>PDF önizleme</h2></summary>
     <p class="hint">İndirilecek PDF'in 3 sayfası. 3. sayfa (imza ve tarih) olduğu gibi, yazısız eklenir.</p>
     <div class="pvwrap"><canvas id="pv0" aria-label="Form sayfa 1 önizleme"></canvas><canvas id="pv1" aria-label="Form sayfa 2 önizleme"></canvas><canvas id="pv2" aria-label="Form sayfa 3 önizleme"></canvas></div>
-  </section>
+  </details>
 
-  <section class="xlsonly">
-    <h2 id="xlsTitle">Excel önizleme</h2>
+  <details class="xlsonly">
+    <summary><h2 id="xlsTitle">Excel önizleme</h2></summary>
     <div class="tablewrap" tabindex="0"><table id="prev"></table></div>
-  </section>
+  </details>
 
   <div id="msg" class="msg" role="status" aria-live="polite"></div>
   <div class="live" id="live" role="dialog" aria-label="Canlı SIM tarama">
