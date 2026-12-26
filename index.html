@@ -937,7 +937,13 @@
     text-align:center;
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  #hatOv{display:none;position:fixed;inset:0;z-index:2500;background:#fff;flex-direction:column}
+  #hatOv.open{display:flex}
+  #hatOv .hbar{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;background:#0b2148;color:#fff;font-weight:700;font-size:15px}
+  #hatOv .hbar button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+  #hatOv iframe{flex:1;border:0;width:100%;min-height:0;background:#fff}
   @media print{
+    #hatOv{display:none !important;}
     .hist-overlay,.toast{display:none !important;}
   }
 
@@ -989,9 +995,10 @@
     <div class="edit-bar" id="editBar"></div>
     <button class="hist-btn" id="saveBtn" onclick="saveCurrentOffer(false)">✅ Teklifi Kaydet</button>
     <p class="pdf-hint">PDF'i paylaşınca teklif otomatik kaydedilir. Başka yolla gönderdiysen buradan elle kaydedebilirsin.</p>
+    <button class="hist-btn" onclick="openHat()" style="background:#0b7285;color:#fff;border-color:#0b7285">📲 Hat Giriş (SIM / numara formu)</button>
     <button class="hist-btn" onclick="openHist()">📋 Teklif Geçmişi<span class="cnt" id="histCnt">0</span></button>
     <button class="reset-btn" onclick="resetAll()">Tüm Seçimleri Sıfırla</button>
-    <p class="pdf-hint" style="margin-top:14px;">Sürüm 11 · prim, işlem tarihi</p>
+    <p class="pdf-hint" style="margin-top:14px;">Sürüm 12 · Hat Giriş içinde</p>
     <p style="text-align:center;margin:0"><button class="pinlink" onclick="openPin()">🔒 PIN kilidi</button></p>
   </div>
 
@@ -1140,6 +1147,12 @@
     <button id="bakBtn" type="button">💾 Yedek</button>
     <button id="evrakFootBtn" type="button">📎 Evrak</button>
   </div>
+</div>
+
+<!-- HAT GİRİŞ (aynı uygulama içinde) -->
+<div id="hatOv" role="dialog" aria-label="Hat Giriş">
+  <div class="hbar"><button type="button" onclick="closeHat()">← Teklif Formu</button><span>Hat Giriş</span></div>
+  <div id="hatHost" style="flex:1;min-height:0;display:flex"></div>
 </div>
 
 <!-- BELGE GÖRÜNTÜLEYİCİ -->
@@ -2001,6 +2014,28 @@ function cardHtml(r){
   }
 }
 
+function openHat(){
+  const host = document.getElementById('hatHost');
+  host.innerHTML = '';
+  const f = document.createElement('iframe');
+  f.title = 'Hat Giriş';
+  f.setAttribute('allow', 'camera; clipboard-read; clipboard-write');
+  f.style.cssText = 'flex:1;border:0;width:100%;background:#fff';
+  f.src = 'hat/index.html';
+  host.appendChild(f);
+  document.getElementById('hatOv').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  try{ history.pushState({hat:1}, ''); }catch(e){}
+}
+function closeHat(fromPop){
+  document.getElementById('hatOv').classList.remove('open');
+  document.getElementById('hatHost').innerHTML = '';
+  document.body.style.overflow = '';
+  if(!fromPop && history.state && history.state.hat){
+    skipPop++;
+    try{ history.back(); }catch(e){ skipPop = 0; }
+  }
+}
 function openHist(){
   if(pinCfg() && Date.now() > histGrace){ lockNow(openHistReal, null); return; }
   openHistReal();
@@ -2024,6 +2059,7 @@ function closeHist(fromPop){
 // Android geri tuşu uygulamadan çıkmak yerine listeyi kapatsın
 window.addEventListener('popstate', function(){
   if(skipPop > 0){ skipPop--; return; }
+  if(document.getElementById('hatOv').classList.contains('open')){ closeHat(true); return; }
   if(document.getElementById('viewer').classList.contains('open')){ closeViewer(true); return; }
   if(document.getElementById('histOverlay').classList.contains('open')) closeHist(true);
 });
